@@ -1,3 +1,20 @@
+# A broker is listening well before it will answer, and asking with the Kafka
+# tools means starting a JVM every time. So it is sent the smallest request
+# there is, for the API versions it supports, and is healthy once it replies.
+x-kafka-healthcheck: &kafka-healthcheck
+  test:
+  - CMD
+  - bash
+  - -c
+  - >-
+    exec 3<>/dev/tcp/$$HOSTNAME/9092
+    && printf '\x00\x00\x00\x0a\x00\x12\x00\x00\x00\x00\x00\x01\xff\xff' >&3
+    && [[ $$(head -c4 <&3 | wc -c) == 4 ]]
+  interval: 2s
+  timeout: 5s
+  retries: 3
+  start_period: 300s
+
 services:
 
   kafka-client:
@@ -14,6 +31,11 @@ services:
       dockerfile: ../shared/envoy/Dockerfile
       args:
         ENVOY_VARIANT: contrib-dev
+    depends_on:
+      kafka-cluster1:
+        condition: service_healthy
+      kafka-cluster2:
+        condition: service_healthy
     ports:
     - "${PORT_ADMIN:-8001}:8001"
 
@@ -30,6 +52,7 @@ services:
       KAFKA_LISTENERS: PLAINTEXT://kafka-cluster1:9092
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-cluster1:9092
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    healthcheck: *kafka-healthcheck
 
   kafka-cluster2:
     build:
@@ -44,6 +67,7 @@ services:
       KAFKA_LISTENERS: PLAINTEXT://kafka-cluster2:9092
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-cluster2:9092
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    healthcheck: *kafka-healthcheck
 
   zookeeper:
     build:
