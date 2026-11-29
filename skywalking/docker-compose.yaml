@@ -63,10 +63,12 @@ services:
       dockerfile: Dockerfile-elasticsearch
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
-      interval: 30s
+      interval: 5s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      # Elasticsearch can take minutes to start on a busy machine. It is
+      # healthy as soon as it answers, however long is allowed here.
+      start_period: 300s
     environment:
       discovery.type: single-node
       ingest.geoip.downloader.enabled: "false"
