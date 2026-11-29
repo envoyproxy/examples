@@ -30,10 +30,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && apt-get install -y --no-install-recommends netcat-traditional \
     && mkdir /code
 HEALTHCHECK \
-    --interval=1s \
-    --timeout=1s \
-    --start-period=1s \
-    --retries=3 \
+    --interval=2s \
+    --timeout=2s \
+    --start-period=30s \
+    --retries=5 \
     CMD nc -zv localhost "$SERVICE_PORT"
 ENTRYPOINT ["python3", "/code/service.py"]
 
