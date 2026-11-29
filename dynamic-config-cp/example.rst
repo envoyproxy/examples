@@ -98,6 +98,9 @@ Step 4: Query the proxy
 Once the control plane has started and is ``healthy``, you should be able to make a request to port ``10000``,
 which will be served by ``service1``.
 
+Envoy has been trying to connect to the control plane since it started, and waits longer after each failure,
+up to 30 seconds. If the request fails, try again until Envoy has connected and received its configuration.
+
 .. code-block:: console
 
    $ curl http://localhost:10000
@@ -184,6 +187,9 @@ Step 8: Check Envoy uses the updated configuration
 **************************************************
 
 Now when you make a request to the proxy it should be served by the ``service2`` upstream service.
+
+As before, Envoy may take up to 30 seconds to reconnect to the control plane, and until it has
+the request will still be served by ``service1``.
 
 .. code-block:: console
 
