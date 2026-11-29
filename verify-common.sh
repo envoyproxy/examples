@@ -421,8 +421,19 @@ responds_without_header () {
     }
 }
 
+# Record how long each wait_for took, as TSV:
+#   name, caller, attempts, elapsed seconds, limit, result
+# Attempts > 1 means the wait was needed; always 1 under load means it is a
+# candidate for removal.
+_wait_for_record () {
+    local log="${WAIT_FOR_LOG:-${TEST_UNDECLARED_OUTPUTS_DIR:+${TEST_UNDECLARED_OUTPUTS_DIR}/${NAME}.wait_for.tsv}}"
+    [[ -n "$log" ]] || return 0
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$NAME" "$@" >> "$log" || true
+}
+
 wait_for () {
-    local i=1 returns=1 seconds="$1"
+    local i=1 returns=1 seconds="$1" start="$SECONDS"
+    local caller="${BASH_SOURCE[1]##*/}:${BASH_LINENO[0]}"
     shift
     while ((i<=seconds)); do
         if "${@}" &> /dev/null; then
@@ -435,6 +446,9 @@ wait_for () {
     done
     if [[ "$returns" != 0 ]]; then
         echo "Wait (${seconds}) failed: ${*}" >&2
+        _wait_for_record "$caller" "$((i - 1))" "$((SECONDS - start))" "$seconds" fail
+    else
+        _wait_for_record "$caller" "$i" "$((SECONDS - start))" "$seconds" ok
     fi
     return "$returns"
 }

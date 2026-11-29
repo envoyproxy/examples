@@ -98,6 +98,8 @@ jobs:
           result=$?
           mkdir -p port-manifests
           cp bazel-testlogs/*_result/test.outputs/*.ports.json port-manifests/ 2>/dev/null || true
+          mkdir -p wait-for
+          cp bazel-testlogs/*_result/test.outputs/*.wait_for.tsv wait-for/ 2>/dev/null || true
           [[ "$result" == 0 ]] || exit "$result"
           bazel test ${BAZEL_BUILD_EXTRA_OPTIONS} --config=examples //:port_collision_test --test_output=errors --nocache_test_results
         '
@@ -114,6 +116,12 @@ jobs:
       with:
         name: example-port-manifests
         path: examples/port-manifests/*.ports.json
+    - name: Upload wait_for records
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: example-wait-for
+        path: examples/wait-for/*.wait_for.tsv
 
     - name: Free memory before caching
       if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
