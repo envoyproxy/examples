@@ -27,6 +27,7 @@
 
 /bazel-*
 /port-manifests/
+/stress/
 /wait-for/
 /mobile/bazel-*
 BROWSE
