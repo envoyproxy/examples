@@ -292,7 +292,7 @@ export ENVOY_CONFIG=.local.ci/envoy.yml
 # without this the image does not get rebuilt with the new config
 export COMPOSE_BAKE=false
 docker compose run --rm ui build.sh
-docker compose up --build --pull missing --quiet-pull -d --force-recreate envoy
+docker compose up --build --pull missing --quiet-pull --wait -d --force-recreate envoy
 
 run_log "Test dev app (Github)"
 wait_for 20 \
