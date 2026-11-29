@@ -275,6 +275,16 @@ static_resources:
   - name: loopback
     type: STATIC
     lb_policy: ROUND_ROBIN
+    # When the app is rebuilt the listener for the static routes is replaced.
+    # A connection that is kept open would still be to the listener that it
+    # replaced, and would be served what that has, so none are.
+    typed_extension_protocol_options:
+      envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+        "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+        common_http_protocol_options:
+          max_requests_per_connection: 1
+        explicit_http_config:
+          http_protocol_options: {}
     load_assignment:
       cluster_name: loopback
       endpoints:
