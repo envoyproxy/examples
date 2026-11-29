@@ -18,6 +18,9 @@ common:examples --host_action_env=USER_UID
 common:examples --action_env="BUILDX_BAKE_ENTITLEMENTS_FS=0"
 common:examples --host_action_env="BUILDX_BAKE_ENTITLEMENTS_FS=0"
 
+# A new Envoy image invalidates cached test results
+common:examples --test_env=DEV_CONTAINER_ID
+
 common:examples --sandbox_writable_path=/var/run/docker.sock
 
 common:examples --host_platform=@clang_platform

@@ -74,7 +74,8 @@ run_tests () {
     read -ra args <<< "${BAZEL_BUILD_EXTRA_OPTIONS:-}"
     read -ra targets <<< "$STRESS_TARGETS"
     touch "${STRESS_OUT}/.run-started"
-    args+=(--config=examples --keep_going --color=no --test_output=errors)
+    # Every run must run the tests, however they went last time
+    args+=(--config=examples --keep_going --color=no --test_output=errors --nocache_test_results)
     if [[ -n "$STRESS_JOBS" ]]; then
         # Local tests are limited by all three of these
         args+=("--jobs=${STRESS_JOBS}" "--local_test_jobs=${STRESS_JOBS}" "--local_resources=cpu=${STRESS_JOBS}")
