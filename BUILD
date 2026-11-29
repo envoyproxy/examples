@@ -176,6 +176,7 @@ example_files(
             "README.md",
             "WORKSPACE",
             "bazel-*/**/*",
+            "stress/**",
             "wait-for/**",
             "**/node_modules/**",
             "**/target/**",

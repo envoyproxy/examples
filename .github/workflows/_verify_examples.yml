@@ -5,6 +5,32 @@ permissions:
 
 on:
   workflow_call:
+    inputs:
+      # Run tools/stress.sh in place of the normal verification
+      stress:
+        type: boolean
+        default: false
+      stress-name:
+        type: string
+        default: stress
+      stress-runs:
+        type: string
+        default: ""
+      stress-targets:
+        type: string
+        default: ""
+      stress-jobs:
+        type: string
+        default: ""
+      stress-load:
+        type: string
+        default: ""
+      stress-throttle-cpus:
+        type: string
+        default: ""
+      stress-throttle-services:
+        type: string
+        default: ""
 
 
 env:
@@ -90,7 +116,8 @@ jobs:
         docker pull envoyproxy/envoy:dev
         DEV_CONTAINER_ID=$(docker inspect --format='{{.Id}}' envoyproxy/envoy:dev)
         echo "DEV_CONTAINER_ID=${DEV_CONTAINER_ID}" >> $GITHUB_ENV
-    - run: |
+    - if: ${{ ! inputs.stress }}
+      run: |
         export UID
         printf '%s\n' 'common --config=ci' >> repo.bazelrc
         docker compose run --quiet --quiet-pull --quiet-build examples bash -c '
@@ -110,21 +137,59 @@ jobs:
         BUILDKIT_PROGRESS: quiet
         GITHUB_TOKEN: ${{ github.token }}
 
+    - name: Stress
+      if: inputs.stress
+      run: |
+        export UID
+        printf '%s\n' 'common --config=ci' >> repo.bazelrc
+        docker compose run --quiet --quiet-pull --quiet-build \
+          -e STRESS_RUNS \
+          -e STRESS_TARGETS \
+          -e STRESS_JOBS \
+          -e STRESS_LOAD \
+          -e STRESS_THROTTLE_CPUS \
+          -e STRESS_THROTTLE_SERVICES \
+          examples tools/stress.sh
+      working-directory: examples
+      env:
+        DOCKER_BUILDKIT: 1
+        COMPOSE_BAKE: true
+        BUILDKIT_PROGRESS: quiet
+        GITHUB_TOKEN: ${{ github.token }}
+        STRESS_RUNS: ${{ inputs.stress-runs }}
+        STRESS_TARGETS: ${{ inputs.stress-targets }}
+        STRESS_JOBS: ${{ inputs.stress-jobs }}
+        STRESS_LOAD: ${{ inputs.stress-load }}
+        STRESS_THROTTLE_CPUS: ${{ inputs.stress-throttle-cpus }}
+        STRESS_THROTTLE_SERVICES: ${{ inputs.stress-throttle-services }}
+    - name: Stress summary
+      if: always() && inputs.stress
+      run: |
+        if [[ -e examples/stress/summary.md ]]; then
+            cat examples/stress/summary.md >> "$GITHUB_STEP_SUMMARY"
+        fi
+    - name: Upload stress results
+      if: always() && inputs.stress
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: example-stress-${{ inputs.stress-name }}
+        path: examples/stress/
+
     - name: Upload port manifests
-      if: always()
+      if: always() && !inputs.stress
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
       with:
         name: example-port-manifests
         path: examples/port-manifests/*.ports.json
     - name: Upload wait_for records
-      if: always()
+      if: always() && !inputs.stress
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
       with:
         name: example-wait-for
         path: examples/wait-for/*.wait_for.tsv
 
     - name: Free memory before caching
-      if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+      if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request' && !inputs.stress
       continue-on-error: true
       working-directory: examples
       run: |
@@ -150,10 +215,11 @@ jobs:
         if (( ARCHIVE_SIZE > 9 * 1024 * 1024 * 1024 )); then
           echo "::warning::Docker cache archive exceeds 9 GiB, approaching the 10 GB per-entry cache limit."
         fi
-      if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+      if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request' && !inputs.stress
     - uses: actions/cache/save@v6
       if: >-
         steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        && !inputs.stress
         && steps.archive.outcome == 'success'
       continue-on-error: true
       with:

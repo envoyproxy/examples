@@ -1,0 +1,102 @@
+name: Stress
+
+# Runs the examples repeatedly, and under deliberate contention, to find the
+# flakes that otherwise only show up now and then (see tools/stress.sh).
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+  - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: How many times to run the examples
+        default: "3"
+      targets:
+        description: Bazel targets to run
+        default: "//:verify_examples"
+      jobs:
+        description: Examples to run at once (blank leaves it to Bazel)
+        default: ""
+      load:
+        description: Number of CPU hogs to run alongside
+        default: "0"
+      throttle-cpus:
+        description: CPU limit for each example container, eg 0.25 (blank for none)
+        default: ""
+      throttle-services:
+        description: Regex of compose services to limit (blank for all)
+        default: ""
+  pull_request:
+    paths:
+    - tools/stress*.sh
+    - .github/workflows/stress.yml
+    - .github/workflows/_verify_examples.yml
+
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+
+jobs:
+  nightly:
+    if: github.event_name == 'schedule' && github.repository_owner == 'envoyproxy'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/_verify_examples.yml
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        # More examples at once than there are CPUs
+        - name: jobs
+          jobs: "8"
+        # Something else on the machine is busy
+        - name: load
+          load: "4"
+        # Every container is slow to start
+        - name: throttle
+          throttle-cpus: "0.25"
+    with:
+      stress: true
+      stress-name: ${{ matrix.name }}
+      stress-runs: "3"
+      stress-jobs: ${{ matrix.jobs }}
+      stress-load: ${{ matrix.load }}
+      stress-throttle-cpus: ${{ matrix.throttle-cpus }}
+
+  manual:
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/_verify_examples.yml
+    with:
+      stress: true
+      stress-name: manual
+      stress-runs: ${{ inputs.runs }}
+      stress-targets: ${{ inputs.targets }}
+      stress-jobs: ${{ inputs.jobs }}
+      stress-load: ${{ inputs.load }}
+      stress-throttle-cpus: ${{ inputs.throttle-cpus }}
+      stress-throttle-services: ${{ inputs.throttle-services }}
+
+  # Check that the stress tooling itself works when it is changed
+  smoke:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/_verify_examples.yml
+    with:
+      stress: true
+      stress-name: smoke
+      stress-runs: "2"
+      stress-targets: "//:brotli_result //:gzip_result //:zstd_result"
+      stress-jobs: "3"
+      stress-load: "2"
+      stress-throttle-cpus: "0.5"
