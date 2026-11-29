@@ -47,7 +47,7 @@ Use ``mysql`` to issue some commands and verify they are routed via Envoy.
 
 .. code-block:: console
 
-  $ docker run --rm -it --network mysql_default mysql:5.7 mysql -h proxy -P 1999 -u root --skip-ssl
+  $ docker compose exec mysql mysql -h proxy -P 1999 -u root --ssl-mode=DISABLED
   ... snip ...
 
   mysql> CREATE DATABASE test;

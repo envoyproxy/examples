@@ -6,16 +6,13 @@ export NAME=mysql
 . "$(dirname "${BASH_SOURCE[0]}")/../verify-common.sh"
 
 
+# The client is run in the MySQL container, and connects through the proxy,
+# without TLS so that Envoy can read what is sent.
 _mysql () {
-    local mysql_client
-    mysql_client=(docker run --rm --network mysql_default mysql:latest mysql -h proxy -P 1999 -u root)
-
-    "${mysql_client[@]}" "${@}"
+    "${DOCKER_COMPOSE[@]}" exec -T mysql mysql -h proxy -P 1999 -u root --ssl-mode=DISABLED "${@}"
 }
 
-export -f _mysql
-
-wait_for 40 bash -c "_mysql -e 'SHOW DATABASES;'"
+wait_for 40 _mysql -e 'SHOW DATABASES;'
 
 run_log "Create a mysql database"
 _mysql -e "CREATE DATABASE test;"
