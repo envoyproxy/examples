@@ -96,7 +96,10 @@ def envoy_examples(examples):
                 "tools/check_port_manifests.sh",
             ],
             env = {"BUILDX_BAKE_ENTITLEMENTS_FS": "0"},
-            tags = ["requires-docker", "no-sandbox", "no-remote-exec", "local", "external"],
+            # Run on the host, where Docker is, but let a pass be cached (also
+            # remotely, which `local` would prevent) so that an example is only
+            # verified again when it, or the Envoy image, has changed.
+            tags = ["requires-docker", "no-sandbox", "no-remote-exec"],
             size = "large",
             timeout = "long",
             target_compatible_with = select({

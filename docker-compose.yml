@@ -74,7 +74,10 @@ services:
     - bash
     - -c
     - |
-      bazel test ${BAZEL_BUILD_EXTRA_OPTIONS} --config=examples --keep_going --test_output=errors //:verify_examples
+      # A cached pass is only known to be of this Envoy image if its id is given
+      cache=""
+      [[ -n "$$DEV_CONTAINER_ID" ]] || cache=--nocache_test_results
+      bazel test ${BAZEL_BUILD_EXTRA_OPTIONS} --config=examples --keep_going --test_output=errors $$cache //:verify_examples
 
   html:
     image: nginx
