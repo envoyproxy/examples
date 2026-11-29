@@ -21,7 +21,7 @@ curl -s "http://localhost:${PORT_ADMIN}/config_dump" \
 run_log "Bring up go-control-plane"
 "${DOCKER_COMPOSE[@]}" up --build --wait -d go-control-plane
 # Envoy has been failing to connect to the control plane, and backs off for
-# up to 30s before it tries again.
+# up to 2s (see `retry_back_off` in envoy.yaml) before it tries again.
 wait_for 45 sh -c "\
          curl -s \"http://localhost:${PORT_PROXY}\" \
          | jq -r '.hostname' \
@@ -70,7 +70,7 @@ run_log "Bring back up the control plane"
 
 
 run_log "Check for response from service2 backend"
-# As above, Envoy may not reconnect for up to 30s.
+# As above, Envoy may not reconnect for up to 2s.
 wait_for 45 sh -c "\
          curl -s \"http://localhost:${PORT_PROXY}\" \
          | jq -r '.hostname' \
