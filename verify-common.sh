@@ -11,6 +11,8 @@
 # Multiple publications of one target are also pre-reserved: Compose merges
 # identical host-port-0 mappings during interpolation.
 # Set PORT_PROXY=10000 ./verify.sh to pin a port locally.
+# An example that brings services up again itself (to restart, rebuild or
+# scale them) must use `compose_up` rather than calling `up` directly.
 #
 # This file is sourced on developer machines as well as in CI, so it must stay
 # bash 3.2 compatible (macOS): no mapfile, associative arrays, or [[ -v ]].
@@ -37,6 +39,8 @@ run_log () {
 PORT_ROLE_RE='\$\{PORT_[A-Z0-9_]+'
 RESOLVED_PORTS=()
 EXEMPT_PORTS=()
+# Space-delimited set of the roles that Docker picked a port for at `up`
+EPHEMERAL_ROLES=" "
 
 _compose_config_json () {
     "${DOCKER_COMPOSE[@]}" config --no-interpolate --format json
@@ -174,10 +178,35 @@ resolve_ports () {
             return 1
         fi
         export "${role}=${host_port}"
+        [[ "$EPHEMERAL_ROLES" == *" ${role} "* ]] || EPHEMERAL_ROLES+="${role} "
         used+="${service}:${target}/${proto}:${host_port} "
         RESOLVED_PORTS+=("$host_port")
         run_log "Resolved ${role}=${host_port} (${service}:${target}/${proto})"
     done <<< "$lines"
+}
+
+# Run a command with the ephemeral roles as they were at `up`, ie 0.
+with_unresolved_ports () {
+    (
+        for role in $EPHEMERAL_ROLES; do
+            export "${role}=0"
+        done
+        "${@}"
+    )
+}
+
+# `up` services of an example that is already up, eg after stopping or
+# rebuilding them, or to scale them.
+#
+# Compose must not be given the resolved ports for this. A container that is
+# still running would be recreated, as its ports have changed from 0, and any
+# container that is (re)created would be pinned to a port that was released
+# when the old one stopped, which something else may since have taken.
+# Docker picks the ports again instead, and the roles are updated to match.
+compose_up () {
+    with_unresolved_ports "${DOCKER_COMPOSE[@]}" up "${@}" || return 1
+    resolve_ports || return 1
+    check_published_ports
 }
 
 # Record all publications, then reject unallocated or non-ephemeral ports.

@@ -22,6 +22,11 @@ second=$((low + 1))
 third=$((low + 2))
 
 compose () {
+    local first="$first" second="$second"
+    if [[ -e "$work/up" ]]; then
+        first=$((first + 10))
+        second=$((second + 10))
+    fi
     case "$1" in
         config)
             cat <<'JSON'
@@ -30,6 +35,11 @@ JSON
             ;;
         port)
             printf '0.0.0.0:%s\n[::]:%s\n0.0.0.0:%s\n' "$first" "$first" "$second"
+            ;;
+        up)
+            # Runs in a subshell: a later `up` moves the ports along by 10
+            # shellcheck disable=SC2153
+            echo "$PORT_PROXY0 $PORT_PROXY1 $PORT_PIN $PORT_LINK" > "$work/up"
             ;;
         ps)
             printf '{"Service":"envoy","Publishers":[{"PublishedPort":%s,"TargetPort":80,"Protocol":"tcp"},{"PublishedPort":%s,"TargetPort":80,"Protocol":"tcp"},{"PublishedPort":10000,"TargetPort":8081,"Protocol":"tcp"},{"PublishedPort":0,"TargetPort":90,"Protocol":"tcp"}]}\n' "$first" "$second"
@@ -67,6 +77,19 @@ resolve_ports
 [[ "$PORT_PROXY0" == "$first" && "$PORT_PROXY1" == "$second" ]] || fail "duplicate target roles collided"
 check_published_ports
 jq -e 'length == 3 and all(.[]; .allocated)' "$PORT_MANIFEST_PATH" > /dev/null
+
+# A later `up` is not given the resolved ports, which have been released if
+# the container is replaced, and the roles follow the ports Docker then picks.
+EXEMPT_PORTS+=(10000)
+link="$PORT_LINK"
+compose_up -d
+[[ "$(cat "$work/up")" == "0 0 10000 $link" ]] || fail "resolved ports given to a later up"
+[[ "$PORT_PROXY0" == "$((low + 10))" && "$PORT_PROXY1" == "$((low + 11))" ]] || fail "roles not updated after a later up"
+[[ "$PORT_PIN" == 10000 && "$PORT_LINK" == "$link" ]] || fail "pinned or reserved role changed by a later up"
+rm "$work/up"
+printf '[]\n' > "$PORT_MANIFEST_PATH"
+resolve_ports
+check_published_ports
 
 # Compose versions emit either an array or one JSON object per line.
 published="$(compose ps)"

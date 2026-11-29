@@ -36,7 +36,7 @@ run_log "Edit the Docker recipe to use the updated binary"
 sed -i'.bak' s/\\.\\/lib\\/envoy_filter_http_wasm_example.wasm/.\\/lib\\/envoy_filter_http_wasm_updated_example.wasm/ Dockerfile-proxy
 
 run_log "Bring the proxy back up"
-"${DOCKER_COMPOSE[@]}" up --build -d proxy
+compose_up --build -d proxy
 wait_for 10 bash -c "\
          responds_with \
          'Hello, Wasm world' \
