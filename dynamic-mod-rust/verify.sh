@@ -34,7 +34,7 @@ run_log "Bring the proxy back up"
 # rebuilt image.
 mv envoy.yaml.bak envoy.yaml
 
-"${DOCKER_COMPOSE[@]}" up -d --force-recreate proxy
+compose_up -d --force-recreate proxy
 wait_for 20 bash -c "\
          responds_with_header \
          'x-dynamic-module: BAR' \

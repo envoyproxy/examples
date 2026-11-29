@@ -18,7 +18,7 @@ run_log "Test service: https://localhost:${PORT_HTTPS}/service/1"
 wait_for 10 bash -c "responds_with 'Hello from behind Envoy (service 1)!' -k https://localhost:${PORT_HTTPS}/service/1"
 
 run_log "Scale up docker service1=3"
-"${DOCKER_COMPOSE[@]}" up --wait -d --scale service1=3
+compose_up --wait -d --scale service1=3
 
 round_robin_service1 () {
     "${DOCKER_COMPOSE[@]}" exec -T front-envoy bash -c "\
