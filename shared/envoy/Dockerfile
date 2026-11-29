@@ -2,6 +2,10 @@ ARG ENVOY_IMAGE="${ENVOY_IMAGE:-envoyproxy/envoy}"
 ARG ENVOY_VARIANT="${ENVOY_VARIANT:-dev}"
 
 
+# https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
+FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651ce6f852510875e2fc243b2e9ebc818cef012 AS healthcheck
+
+
 FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT} AS envoy-base
 ARG ENVOY_CONFIG=envoy.yaml
 ENV ENVOY_CONFIG="$ENVOY_CONFIG"
@@ -22,13 +26,26 @@ CMD ["/usr/local/bin/envoy", "-c", "/etc/envoy.yaml"]
 FROM envoy-base AS envoy-admin
 ARG ENVOY_ADMIN_PORT=10001
 ENV ENVOY_ADMIN_PORT="$ENVOY_ADMIN_PORT"
+COPY --from=healthcheck /healthcheck /usr/local/bin/healthcheck
+# The prober takes nothing from the environment, so the port is written in.
+COPY <<EOF /etc/healthcheck.yaml
+checks:
+  ready:
+    all:
+    - http:
+        port: ${ENVOY_ADMIN_PORT}
+        path: /ready
+    - http:
+        port: ${ENVOY_ADMIN_PORT}
+        path: /stats?filter=listener_manager.workers_started
+        body_contains: "listener_manager.workers_started: 1"
+EOF
 HEALTHCHECK \
     --interval=1s \
     --timeout=1s \
     --start-period=1s \
     --retries=3 \
-    CMD curl -s "localhost:${ENVOY_ADMIN_PORT}/stats?filter=server.state" | grep 0 \
-             && curl -s "localhost:${ENVOY_ADMIN_PORT}/stats?filter=listener_manager.workers_started" | grep 1
+    CMD ["/usr/local/bin/healthcheck", "ready"]
 
 FROM envoy-base AS envoy-fault-injection
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \

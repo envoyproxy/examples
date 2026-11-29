@@ -186,6 +186,12 @@ updates:
     time: "06:00"
 
 - package-ecosystem: "docker"
+  directory: "/shared/envoy"
+  schedule:
+    interval: daily
+    time: "06:00"
+
+- package-ecosystem: "docker"
   directory: "/shared/golang"
   schedule:
     interval: daily
