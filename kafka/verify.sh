@@ -117,17 +117,27 @@ EMPTY_TOPIC="empty-topic-test"
 # Create a new empty topic
 kafka_client kafka-topics --bootstrap-server proxy:10000 --create --topic $EMPTY_TOPIC
 
-# Get the current fetch_request count
-initial_fetch_count=$(_curl "http://localhost:${PORT_ADMIN}/stats?filter=kafka.kafka_broker.request.fetch_request" | grep "fetch_request:" | cut -f2 -d':' | tr -d ' ')
-initial_fetch_count=${initial_fetch_count:-0}
+fetch_request_count () {
+    local count
+    count=$(_curl "http://localhost:${PORT_ADMIN}/stats?filter=kafka.kafka_broker.request.fetch_request" | grep "fetch_request:" | cut -f2 -d':' | tr -d ' ')
+    echo "${count:-0}"
+}
+
+initial_fetch_count=$(fetch_request_count)
 run_log "Initial fetch_request count: $initial_fetch_count"
 
-# Try to consume from the empty topic (will timeout after 5s with no messages, which is expected)
-kafka_client kafka-console-consumer --bootstrap-server proxy:10000 --topic $EMPTY_TOPIC --timeout-ms 5000 || true
-
-# Get the updated fetch_request count
-updated_fetch_count=$(_curl "http://localhost:${PORT_ADMIN}/stats?filter=kafka.kafka_broker.request.fetch_request" | grep "fetch_request:" | cut -f2 -d':' | tr -d ' ')
-updated_fetch_count=${updated_fetch_count:-0}
+# Try to consume from the empty topic. With no messages the consumer always
+# times out, which is expected, but it has to have got as far as fetching
+# before it does. On a busy machine it may not within 5s, so it is given
+# longer until it has.
+updated_fetch_count="$initial_fetch_count"
+for timeout_ms in 5000 15000 45000; do
+    kafka_client kafka-console-consumer --bootstrap-server proxy:10000 --topic $EMPTY_TOPIC --timeout-ms "$timeout_ms" || true
+    updated_fetch_count=$(fetch_request_count)
+    if [[ $updated_fetch_count -gt $initial_fetch_count ]]; then
+        break
+    fi
+done
 run_log "Updated fetch_request count: $updated_fetch_count"
 
 # Verify that fetch requests increased (proving Envoy proxied the requests even though no data was returned)
