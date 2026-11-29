@@ -8,6 +8,13 @@ dynamic_resources:
     grpc_services:
     - envoy_grpc:
         cluster_name: xds_cluster
+        # When Envoy cannot reach the control plane it waits longer each time
+        # before trying again, by default up to 30s. Here that is at most 2s,
+        # so that Envoy is quick to notice when the control plane is started.
+        retry_policy:
+          retry_back_off:
+            base_interval: 0.5s
+            max_interval: 2s
   cds_config:
     ads: {}
   lds_config:
