@@ -222,6 +222,10 @@ Check that the fetch metric increased:
    $ curl -s "http://localhost:8001/stats?filter=kafka.kafka_broker.request.fetch_request" | grep "fetch_request:"
    kafka.kafka_broker.request.fetch_request: 12
 
+If the count has not increased, the consumer timed out before it had got as far as
+fetching, which it can on a busy machine. Run it again with a longer timeout,
+for example ``--timeout-ms 15000``.
+
 The increased count proves that Envoy correctly handles long-polling fetch
 requests, even when the topic is empty. This is important for applications
 that need to wait for data to arrive.
