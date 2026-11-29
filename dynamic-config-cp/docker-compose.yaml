@@ -7,6 +7,10 @@ services:
     depends_on:
     - service1
     - service2
+    # Envoy is started before the control plane that configures it, and is not
+    # ready until it has heard from it.
+    healthcheck:
+      disable: true
     ports:
     - "${PORT_PROXY:-10000}:10000"
     - "${PORT_ADMIN:-19000}:19000"

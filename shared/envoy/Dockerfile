@@ -21,12 +21,54 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && apt-get update -y \
     && apt-get install --no-install-recommends -y curl
 COPY --chmod=777 "$ENVOY_CONFIG" /etc/envoy.yaml
-CMD ["/usr/local/bin/envoy", "-c", "/etc/envoy.yaml"]
+COPY --from=healthcheck /healthcheck /usr/local/bin/healthcheck
+# A listener that says whether Envoy is ready, which it only accepts on once
+# it has initialized. It is added to whatever the example configures, so that
+# a health check asks nothing of the example's own listeners, and is not
+# counted in its stats or its logs.
+COPY <<EOF /etc/envoy-health.yaml
+static_resources:
+  listeners:
+  - name: health
+    address:
+      pipe:
+        path: "@envoy-health"
+    filter_chains:
+    - filters:
+      - name: envoy.filters.network.http_connection_manager
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+          stat_prefix: health
+          route_config: {}
+          http_filters:
+          - name: envoy.filters.http.health_check
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.health_check.v3.HealthCheck
+              pass_through_mode: false
+          - name: envoy.filters.http.router
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+EOF
+COPY <<EOF /etc/healthcheck.yaml
+checks:
+  ready:
+    http:
+      unix: "@envoy-health"
+      path: /ready
+EOF
+# Envoy can be some time initializing, eg where it waits on a control plane,
+# and is only unhealthy if it is not ready after that.
+HEALTHCHECK \
+    --interval=1s \
+    --timeout=1s \
+    --start-period=30s \
+    --retries=3 \
+    CMD ["/usr/local/bin/healthcheck", "ready"]
+CMD ["/bin/sh", "-c", "exec /usr/local/bin/envoy -c /etc/envoy.yaml --config-yaml \"$(cat /etc/envoy-health.yaml)\""]
 
 FROM envoy-base AS envoy-admin
 ARG ENVOY_ADMIN_PORT=10001
 ENV ENVOY_ADMIN_PORT="$ENVOY_ADMIN_PORT"
-COPY --from=healthcheck /healthcheck /usr/local/bin/healthcheck
 # The prober takes nothing from the environment, so the port is written in.
 COPY <<EOF /etc/healthcheck.yaml
 checks:
