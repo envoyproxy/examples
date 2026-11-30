@@ -27,7 +27,8 @@ create_self_signed_certs domain2
 bring_up_example
 
 run_log "Query domain1 with curl and tls/sni"
-# proxy has no healthcheck; retry the first query until it is serving.
+# The proxy is healthy before this is run, so this should pass first time.
+# It is kept until the wait_for records from CI have shown that.
 wait_for 10 bash -c "curl -sk --resolve 'domain1.example.com:${PORT_PROXY}:127.0.0.1' 'https://domain1.example.com:${PORT_PROXY}' | jq '.hostname' | grep service-http0"
 
 run_log "Query domain2 with curl and tls/sni"
@@ -41,7 +42,7 @@ curl -sk --resolve "domain3.example.com:${PORT_PROXY}:127.0.0.1" \
     | jq '.hostname' | grep service-https
 
 run_log "Query domain1 via Envoy sni client"
-# proxy-client is a separate Envoy with no healthcheck; retry its first query until it is serving.
+# proxy-client is a separate Envoy, which is also healthy before this is run.
 wait_for 10 bash -c "curl -s 'http://localhost:${PORT_PROXY_CLIENT}/domain1' | jq '.hostname' | grep service-http0"
 
 run_log "Query domain2 via Envoy sni client"

@@ -7,7 +7,8 @@ export NAME=ext_authz
 
 
 run_log "Test services responds with 403"
-# front-envoy has no healthcheck, so `up --wait` can return before it is listening.
+# front-envoy is healthy before this is run, so this should pass first time.
+# It is kept until the wait_for records from CI have shown that.
 wait_for 15 bash -c "\
          responds_with_header \
          'HTTP/1.1 403 Forbidden' \

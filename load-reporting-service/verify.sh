@@ -7,8 +7,9 @@ export UPARGS="--scale http_service=2"
 . "$(dirname "${BASH_SOURCE[0]}")/../verify-common.sh"
 
 run_log "Send requests"
-# the proxy Envoy has no healthcheck; wait for it to serve before sending the batch,
-# otherwise early requests race its startup and no 200s get logged.
+# The proxy is healthy before this is run, so this should pass first time. If it
+# were not, the early requests would race its startup, and no 200s would be logged.
+# It is kept until the wait_for records from CI have shown that.
 wait_for 10 bash -c "curl -sf http://localhost:${PORT_PROXY0}/service/load -o /dev/null"
 bash send_requests.sh 2> /dev/null
 run_log "Check logs: http 1"
