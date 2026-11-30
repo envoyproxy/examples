@@ -23,7 +23,7 @@ services:
     build:
       context: .
       dockerfile: ../shared/envoy/Dockerfile
-      target: envoy-shell
+      target: envoy-curl
       args:
         ENVOY_CONFIG: ${ENVOY_CONFIG:-envoy.yml}
     ports:
