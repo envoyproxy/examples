@@ -15,10 +15,15 @@ dynamic_resources:
           retry_back_off:
             base_interval: 0.5s
             max_interval: 2s
+  # By default Envoy gives up waiting for its initial configuration after 15s,
+  # and finishes starting without it. Here it waits until it has heard from
+  # the control plane, and is not ready until then.
   cds_config:
     ads: {}
+    initial_fetch_timeout: 0s
   lds_config:
     ads: {}
+    initial_fetch_timeout: 0s
 
 static_resources:
   clusters:

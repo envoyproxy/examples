@@ -8,9 +8,9 @@ services:
     - service1
     - service2
     # Envoy is started before the control plane that configures it, and is not
-    # ready until it has heard from it.
+    # ready until it has heard from it, so allow it a long time to start.
     healthcheck:
-      disable: true
+      start_period: 300s
     ports:
     - "${PORT_PROXY:-10000}:10000"
     - "${PORT_ADMIN:-19000}:19000"
