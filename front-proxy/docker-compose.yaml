@@ -4,7 +4,7 @@ services:
     build:
       context: .
       dockerfile: ../shared/envoy/Dockerfile
-      target: envoy-shell
+      target: envoy-curl
     depends_on:
       service-envoy-1:
         condition: service_healthy

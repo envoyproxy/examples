@@ -9,23 +9,8 @@ ARG ENVOY_VARIANT=
 FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651ce6f852510875e2fc243b2e9ebc818cef012 AS healthcheck
 
 
-# An Envoy image with a shell, `curl` and a package manager, for the examples
-# that run something other than Envoy in the container.
-FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT:+${ENVOY_VARIANT}-}${ENVOY_VERSION} AS envoy-shell
-ARG ENVOY_CONFIG=envoy.yaml
-ENV ENVOY_CONFIG="$ENVOY_CONFIG"
-ENV DEBIAN_FRONTEND=noninteractive
-RUN { echo 'Acquire::Retries "5";'; \
-      echo 'Acquire::Retries::Delay::Maximum "30";'; \
-      echo 'Acquire::http::Timeout "60";'; \
-      echo 'Acquire::https::Timeout "60";'; } > /etc/apt/apt.conf.d/80-retries
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    rm -f /etc/apt/apt.conf.d/docker-clean \
-    && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | tee /etc/apt/apt.conf.d/keep-cache \
-    && apt-get update -y \
-    && apt-get install --no-install-recommends -y curl
-COPY --chmod=777 "$ENVOY_CONFIG" /etc/envoy.yaml
+# What the images with a shell use to say whether Envoy is ready.
+FROM scratch AS envoy-health
 COPY --from=healthcheck /healthcheck /usr/local/bin/healthcheck
 # A listener that says whether Envoy is ready, which it only accepts on once
 # it has initialized. It is added to whatever the example configures, so that
@@ -61,6 +46,47 @@ checks:
       unix: "@envoy-health"
       path: /ready
 EOF
+
+
+# An Envoy image with a shell, for the examples that run something other than
+# Envoy in the container.
+FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT:+${ENVOY_VARIANT}-}${ENVOY_VERSION} AS envoy-shell
+ARG ENVOY_CONFIG=envoy.yaml
+ENV ENVOY_CONFIG="$ENVOY_CONFIG"
+COPY --chmod=777 "$ENVOY_CONFIG" /etc/envoy.yaml
+COPY --from=envoy-health /usr/local/bin/healthcheck /usr/local/bin/healthcheck
+COPY --from=envoy-health /etc/ /etc/
+# Envoy can be some time initializing, eg where it waits on a control plane,
+# and is only unhealthy if it is not ready after that.
+HEALTHCHECK \
+    --interval=1s \
+    --timeout=1s \
+    --start-period=30s \
+    --retries=3 \
+    CMD ["/usr/local/bin/healthcheck", "ready"]
+CMD ["/bin/sh", "-c", "exec /usr/local/bin/envoy -c /etc/envoy.yaml --config-yaml \"$(cat /etc/envoy-health.yaml)\""]
+
+
+# The same, with `curl`, for the examples that make requests from the
+# container. It is installed when the image is built, which needs the package
+# mirrors to be there, so this is only for the examples that need it.
+FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT:+${ENVOY_VARIANT}-}${ENVOY_VERSION} AS envoy-curl
+ENV DEBIAN_FRONTEND=noninteractive
+RUN { echo 'Acquire::Retries "5";'; \
+      echo 'Acquire::Retries::Delay::Maximum "30";'; \
+      echo 'Acquire::http::Timeout "60";'; \
+      echo 'Acquire::https::Timeout "60";'; } > /etc/apt/apt.conf.d/80-retries
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+    && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | tee /etc/apt/apt.conf.d/keep-cache \
+    && apt-get update -y \
+    && apt-get install --no-install-recommends -y curl
+ARG ENVOY_CONFIG=envoy.yaml
+ENV ENVOY_CONFIG="$ENVOY_CONFIG"
+COPY --chmod=777 "$ENVOY_CONFIG" /etc/envoy.yaml
+COPY --from=envoy-health /usr/local/bin/healthcheck /usr/local/bin/healthcheck
+COPY --from=envoy-health /etc/ /etc/
 # Envoy can be some time initializing, eg where it waits on a control plane,
 # and is only unhealthy if it is not ready after that.
 HEALTHCHECK \
@@ -119,7 +145,7 @@ HEALTHCHECK \
     --retries=3 \
     CMD ["/usr/local/bin/healthcheck", "ready"]
 
-FROM envoy-shell AS envoy-fault-injection
+FROM envoy-curl AS envoy-fault-injection
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     apt-get update -y \
@@ -127,7 +153,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 COPY enable_delay_fault_injection.sh disable_delay_fault_injection.sh enable_abort_fault_injection.sh disable_abort_fault_injection.sh send_request.sh /
 
 
-FROM envoy-shell AS envoy-jaeger-native
+FROM envoy-curl AS envoy-jaeger-native
 #
 # for discussion on jaeger binary compatibility, and the source of the file, see here:
 #  https://github.com/envoyproxy/envoy/issues/11382#issuecomment-638012072
@@ -141,7 +167,7 @@ RUN echo "4a7d17d4724ee890490bcd6cfdedb12a02316a3d33214348d30979abd201f1ca /usr/
          && rm /tmp/checksum
 
 
-FROM envoy-shell AS envoy-load-balancing
+FROM envoy-curl AS envoy-load-balancing
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     apt-get update -y \
