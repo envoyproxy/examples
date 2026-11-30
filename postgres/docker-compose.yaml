@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: ../shared/envoy/Dockerfile
       args:
-        ENVOY_VARIANT: contrib-dev
+        ENVOY_VARIANT: contrib
     ports:
     - "${PORT_ADMIN:-8001}:8001"
 

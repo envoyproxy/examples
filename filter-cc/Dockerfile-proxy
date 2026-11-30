@@ -1,4 +1,6 @@
-FROM envoyproxy/envoy:dev
+ARG ENVOY_VERSION=v1.40.2
+
+FROM envoyproxy/envoy:${ENVOY_VERSION}
 COPY ./envoy.yaml /etc/envoy.yaml
 COPY ./bin/envoy /usr/local/bin/envoy
 RUN chmod go+r /etc/envoy.yaml && chmod go+rx /usr/local/bin/envoy

@@ -1,3 +1,5 @@
+ARG ENVOY_VERSION=v1.40.2
+
 FROM rust:1.100 AS builder
 ENV CARGO_NET_RETRY=5
 # bindgen, used by the Rust SDK to generate bindings for the dynamic modules ABI,
@@ -17,7 +19,7 @@ RUN mkdir src \
 COPY ./src src
 RUN cargo build --release
 
-FROM envoyproxy/envoy:dev
+FROM envoyproxy/envoy:${ENVOY_VERSION}
 ENV ENVOY_DYNAMIC_MODULES_SEARCH_PATH=/usr/local/lib
 COPY --from=builder /build/target/release/libdynamic_mod_rust.so /usr/local/lib/libdynamic_mod_rust.so
 COPY ./envoy.yaml /etc/envoy.yaml

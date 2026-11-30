@@ -1,12 +1,15 @@
-ARG ENVOY_IMAGE="${ENVOY_IMAGE:-envoyproxy/envoy}"
-ARG ENVOY_VARIANT="${ENVOY_VARIANT:-dev}"
+ARG ENVOY_IMAGE=envoyproxy/envoy
+# The last release of Envoy.
+ARG ENVOY_VERSION=v1.40.2
+# The kind of image, eg `contrib`
+ARG ENVOY_VARIANT=
 
 
 # https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
 FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651ce6f852510875e2fc243b2e9ebc818cef012 AS healthcheck
 
 
-FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT} AS envoy-base
+FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT:+${ENVOY_VARIANT}-}${ENVOY_VERSION} AS envoy-base
 ARG ENVOY_CONFIG=envoy.yaml
 ENV ENVOY_CONFIG="$ENVOY_CONFIG"
 ENV DEBIAN_FRONTEND=noninteractive

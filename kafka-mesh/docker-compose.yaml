@@ -30,7 +30,7 @@ services:
       context: .
       dockerfile: ../shared/envoy/Dockerfile
       args:
-        ENVOY_VARIANT: contrib-dev
+        ENVOY_VARIANT: contrib
     depends_on:
       kafka-cluster1:
         condition: service_healthy
