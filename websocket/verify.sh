@@ -23,7 +23,9 @@ UPARGS="proxy-ws proxy-ws-route proxy-wss-wss proxy-wss-passthrough service-ws s
 bring_up_example
 
 run_log "Interact with web socket ws -> ws"
-# each proxy is a separate Envoy with no healthcheck; retry the interaction until it is serving.
+# Each proxy is a separate Envoy, and all are healthy before this is run, so the
+# interaction with each should work first time.
+# They are kept until the wait_for records from CI have shown that.
 wait_for 10 "${DOCKER_COMPOSE[@]}" run client-ws "${PORT_PROXY0}" ws ws
 
 run_log "Interact with web socket ws -> ws for specific route"

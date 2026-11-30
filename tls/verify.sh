@@ -6,8 +6,9 @@ export NAME=tls
 . "$(dirname "${BASH_SOURCE[0]}")/../verify-common.sh"
 
 run_log "Test https -> http"
-# each proxy is a separate Envoy container with no healthcheck, so `compose up --wait` can return
-# before it is serving; retry each proxy's first request until it is up.
+# Each proxy is a separate Envoy, and all are healthy before this is run, so the
+# first request to each should pass first time.
+# They are kept until the wait_for records from CI have shown that.
 wait_for 10 bash -c "responds_with '\"x-forwarded-proto\": \"https\",' -k https://localhost:${PORT_PROXY0}"
 curl -sk "https://localhost:${PORT_PROXY0}"  | jq  '.hostname' | grep '"service-http"'
 

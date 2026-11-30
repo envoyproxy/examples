@@ -5,7 +5,8 @@ export NAME=opentelemetry
 # shellcheck source=verify-common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../verify-common.sh"
 
-# The front proxy has no healthcheck, so `compose up --wait` returns before its listener is up.
+# The front proxy is healthy before this is run, so this should pass first time.
+# It is kept until the wait_for records from CI have shown that.
 wait_for 10 bash -c "responds_with Hello http://localhost:${PORT_PROXY}/trace/1"
 
 run_log "Make a request to service-1"
@@ -14,7 +15,7 @@ responds_with \
     "http://localhost:${PORT_PROXY}/trace/1"
 
 run_log "Make a request to service-2"
-# /trace/2 routes onward through envoy-2, a separate container with no healthcheck; retry until up.
+# /trace/2 routes onward through envoy-2, which is also healthy before this is run.
 wait_for 10 bash -c "responds_with 'Hello from behind Envoy (service 2)!' http://localhost:${PORT_PROXY}/trace/2"
 
 run_log "View the traces in the collector's debug output"

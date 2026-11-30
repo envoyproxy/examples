@@ -41,10 +41,11 @@ run_log "Check the stream ends with data: [DONE]"
 grep -qx 'data: \[DONE\]' <<< "$stream"
 
 run_log "Check the access log: each request went to its provider's mock"
-wait_for 10 bash -c "${DOCKER_COMPOSE[*]} logs proxy | grep -F 'gpt-4o-mini -> openai /v1/chat/completions 200'"
-wait_for 10 bash -c "${DOCKER_COMPOSE[*]} logs proxy | grep -F 'claude-haiku-4-5 -> anthropic /v1/messages 200'"
-wait_for 10 bash -c "${DOCKER_COMPOSE[*]} logs proxy | grep -F 'gemini-2.5-flash -> gemini /v1beta/models/gemini-2.5-flash:generateContent 200'"
-wait_for 10 bash -c "${DOCKER_COMPOSE[*]} logs proxy | grep -F 'gemini-2.5-flash -> gemini /v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse 200'"
+# Envoy writes its access log every 10 seconds by default, so allow longer than that.
+wait_for 20 bash -c "${DOCKER_COMPOSE[*]} logs proxy | grep -F 'gpt-4o-mini -> openai /v1/chat/completions 200'"
+wait_for 20 bash -c "${DOCKER_COMPOSE[*]} logs proxy | grep -F 'claude-haiku-4-5 -> anthropic /v1/messages 200'"
+wait_for 20 bash -c "${DOCKER_COMPOSE[*]} logs proxy | grep -F 'gemini-2.5-flash -> gemini /v1beta/models/gemini-2.5-flash:generateContent 200'"
+wait_for 20 bash -c "${DOCKER_COMPOSE[*]} logs proxy | grep -F 'gemini-2.5-flash -> gemini /v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse 200'"
 
 run_log "Answer a model that no provider serves with a local OpenAI error"
 chat llama-3.1-8b | jq -e '.error.code == "model_not_found"'
