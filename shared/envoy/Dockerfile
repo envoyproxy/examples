@@ -1,12 +1,15 @@
 ARG ENVOY_IMAGE="${ENVOY_IMAGE:-envoyproxy/envoy}"
 ARG ENVOY_VARIANT="${ENVOY_VARIANT:-dev}"
+ARG ENVOY_DISTROLESS_VARIANT=distroless-dev
 
 
 # https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
 FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651ce6f852510875e2fc243b2e9ebc818cef012 AS healthcheck
 
 
-FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT} AS envoy-base
+# An Envoy image with a shell, `curl` and a package manager, for the examples
+# that run something other than Envoy in the container.
+FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT} AS envoy-shell
 ARG ENVOY_CONFIG=envoy.yaml
 ENV ENVOY_CONFIG="$ENVOY_CONFIG"
 ENV DEBIAN_FRONTEND=noninteractive
@@ -66,6 +69,31 @@ HEALTHCHECK \
     CMD ["/usr/local/bin/healthcheck", "ready"]
 CMD ["/bin/sh", "-c", "exec /usr/local/bin/envoy -c /etc/envoy.yaml --config-yaml \"$(cat /etc/envoy-health.yaml)\""]
 
+
+# The default: a distroless image, which has Envoy in it and nothing else.
+FROM ${ENVOY_IMAGE}:${ENVOY_DISTROLESS_VARIANT} AS envoy-base
+ARG ENVOY_CONFIG=envoy.yaml
+# Some of the examples configure paths that are relative to this.
+WORKDIR /
+COPY --chmod=777 "$ENVOY_CONFIG" /etc/envoy.yaml
+COPY --from=healthcheck /healthcheck /usr/local/bin/healthcheck
+COPY <<EOF /etc/healthcheck.yaml
+checks:
+  ready:
+    http:
+      unix: "@envoy-health"
+      path: /ready
+EOF
+HEALTHCHECK \
+    --interval=1s \
+    --timeout=1s \
+    --start-period=30s \
+    --retries=3 \
+    CMD ["/usr/local/bin/healthcheck", "ready"]
+# There is no shell to read a file with, so the health listener (the same one
+# as in `/etc/envoy-health.yaml`, above) is written out here.
+CMD ["-c", "/etc/envoy.yaml", "--config-yaml", "{\"static_resources\":{\"listeners\":[{\"name\":\"health\",\"address\":{\"pipe\":{\"path\":\"@envoy-health\"}},\"filter_chains\":[{\"filters\":[{\"name\":\"envoy.filters.network.http_connection_manager\",\"typed_config\":{\"@type\":\"type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager\",\"stat_prefix\":\"health\",\"route_config\":{},\"http_filters\":[{\"name\":\"envoy.filters.http.health_check\",\"typed_config\":{\"@type\":\"type.googleapis.com/envoy.extensions.filters.http.health_check.v3.HealthCheck\",\"pass_through_mode\":false}},{\"name\":\"envoy.filters.http.router\",\"typed_config\":{\"@type\":\"type.googleapis.com/envoy.extensions.filters.http.router.v3.Router\"}}]}}]}]}]}}"]
+
 FROM envoy-base AS envoy-admin
 ARG ENVOY_ADMIN_PORT=10001
 ENV ENVOY_ADMIN_PORT="$ENVOY_ADMIN_PORT"
@@ -89,7 +117,7 @@ HEALTHCHECK \
     --retries=3 \
     CMD ["/usr/local/bin/healthcheck", "ready"]
 
-FROM envoy-base AS envoy-fault-injection
+FROM envoy-shell AS envoy-fault-injection
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     apt-get update -y \
@@ -97,7 +125,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 COPY enable_delay_fault_injection.sh disable_delay_fault_injection.sh enable_abort_fault_injection.sh disable_abort_fault_injection.sh send_request.sh /
 
 
-FROM envoy-base AS envoy-jaeger-native
+FROM envoy-shell AS envoy-jaeger-native
 #
 # for discussion on jaeger binary compatibility, and the source of the file, see here:
 #  https://github.com/envoyproxy/envoy/issues/11382#issuecomment-638012072
@@ -111,7 +139,7 @@ RUN echo "4a7d17d4724ee890490bcd6cfdedb12a02316a3d33214348d30979abd201f1ca /usr/
          && rm /tmp/checksum
 
 
-FROM envoy-base AS envoy-load-balancing
+FROM envoy-shell AS envoy-load-balancing
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     apt-get update -y \
@@ -147,13 +175,13 @@ ENV GODEBUG=cgocheck=0
 COPY --chmod=777 ./lib/simple.so /lib/simple.so
 
 
-FROM envoy-base AS envoy-ext_authz
+FROM envoy-shell AS envoy-ext_authz
 COPY --chmod=777 ./config /etc/envoy-config
 COPY --chmod=777 ./run_envoy.sh /run_envoy.sh
 CMD ["/bin/sh", "/run_envoy.sh"]
 
 
-FROM envoy-base AS envoy-dynamic-fs
+FROM envoy-shell AS envoy-dynamic-fs
 COPY --chmod=777 ./configs /var/lib/envoy
 
 

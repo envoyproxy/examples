@@ -6,6 +6,7 @@ services:
       dockerfile: ../shared/envoy/Dockerfile
       args:
         ENVOY_VARIANT: contrib-dev
+        ENVOY_DISTROLESS_VARIANT: contrib-distroless-dev
     ports:
     - "${PORT_ADMIN:-8001}:8001"
 

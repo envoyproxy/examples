@@ -112,10 +112,15 @@ jobs:
         common --config=bes
         EOF
         cat repo.bazelrc
+    # A cached pass is of the Envoy images with these ids. Most of the examples
+    # use the distroless image.
     - run: |
-        docker pull envoyproxy/envoy:dev
-        DEV_CONTAINER_ID=$(docker inspect --format='{{.Id}}' envoyproxy/envoy:dev)
-        echo "DEV_CONTAINER_ID=${DEV_CONTAINER_ID}" >> $GITHUB_ENV
+        DEV_CONTAINER_ID=""
+        for tag in dev distroless-dev; do
+            docker pull "envoyproxy/envoy:${tag}"
+            DEV_CONTAINER_ID+="$(docker inspect --format='{{.Id}}' "envoyproxy/envoy:${tag}") "
+        done
+        echo "DEV_CONTAINER_ID=${DEV_CONTAINER_ID% }" >> $GITHUB_ENV
     - if: ${{ ! inputs.stress }}
       run: |
         export UID
