@@ -6,6 +6,7 @@ services:
       dockerfile: ../shared/envoy/Dockerfile
       args:
         ENVOY_VARIANT: contrib-dev
+        ENVOY_DISTROLESS_VARIANT: contrib-distroless-dev
     depends_on:
       mysql:
         condition: service_healthy

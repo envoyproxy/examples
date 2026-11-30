@@ -7,6 +7,7 @@ services:
       target: envoy-go
       args:
         ENVOY_VARIANT: contrib-dev
+        ENVOY_DISTROLESS_VARIANT: contrib-distroless-dev
     depends_on:
     - echo_service
     ports:
