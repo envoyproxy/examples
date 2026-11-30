@@ -1,6 +1,8 @@
-ARG ENVOY_IMAGE="${ENVOY_IMAGE:-envoyproxy/envoy}"
-ARG ENVOY_VARIANT="${ENVOY_VARIANT:-dev}"
-ARG ENVOY_DISTROLESS_VARIANT=distroless-dev
+ARG ENVOY_IMAGE=envoyproxy/envoy
+# The version of Envoy, eg `v1.40.2`
+ARG ENVOY_VERSION=dev
+# The kind of image, eg `contrib`
+ARG ENVOY_VARIANT=
 
 
 # https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
@@ -9,7 +11,7 @@ FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651c
 
 # An Envoy image with a shell, `curl` and a package manager, for the examples
 # that run something other than Envoy in the container.
-FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT} AS envoy-shell
+FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT:+${ENVOY_VARIANT}-}${ENVOY_VERSION} AS envoy-shell
 ARG ENVOY_CONFIG=envoy.yaml
 ENV ENVOY_CONFIG="$ENVOY_CONFIG"
 ENV DEBIAN_FRONTEND=noninteractive
@@ -71,7 +73,7 @@ CMD ["/bin/sh", "-c", "exec /usr/local/bin/envoy -c /etc/envoy.yaml --config-yam
 
 
 # The default: a distroless image, which has Envoy in it and nothing else.
-FROM ${ENVOY_IMAGE}:${ENVOY_DISTROLESS_VARIANT} AS envoy-base
+FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT:+${ENVOY_VARIANT}-}distroless-${ENVOY_VERSION} AS envoy-base
 ARG ENVOY_CONFIG=envoy.yaml
 # Some of the examples configure paths that are relative to this.
 WORKDIR /

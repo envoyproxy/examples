@@ -1,11 +1,11 @@
 load("@aspect_bazel_lib//lib:jq.bzl", "jq")
 load("@aspect_bazel_lib//lib:yq.bzl", "yq")
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
-load("@bazel_skylib//rules:common_settings.bzl", "repeatable_string_flag")
+load("@bazel_skylib//rules:common_settings.bzl", "repeatable_string_flag", "string_flag")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
 load("@rules_pkg//pkg:pkg.bzl", "pkg_tar")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//:examples.bzl", "envoy_examples", "example_files")
+load("//:examples.bzl", "envoy_examples", "envoy_settings", "example_files")
 load("//:examples_test.bzl", "example_exclusion_test_suite")
 
 licenses(["notice"])  # Apache 2
@@ -17,6 +17,28 @@ repeatable_string_flag(
     build_setting_default = [],
     visibility = ["//visibility:public"],
 )
+
+# The version of Envoy to run the examples with, if not their default:
+# `--@envoy-examples//:envoy-version=dev`
+string_flag(
+    name = "envoy-version",
+    build_setting_default = "",
+    visibility = ["//visibility:public"],
+)
+
+# The id of the Envoy image that the examples are run with. A pass is only
+# cached for the image that it was run with, so give this where the image can
+# change without its version changing, as `dev` does:
+# `--@envoy-examples//:envoy-image-id=sha256:...`
+string_flag(
+    name = "envoy-image-id",
+    build_setting_default = "",
+    visibility = ["//visibility:public"],
+)
+
+# Only the tests that run an example depend on these, so only they are run
+# again when one changes.
+envoy_settings(name = "envoy_settings")
 
 # Excluding build tests - eg wasm - these should be run directly
 EXAMPLE_TESTS = [
@@ -231,8 +253,14 @@ sh_test(
     name = "port_collision_test",
     timeout = "long",
     srcs = ["tools/port_collision_test.sh"],
-    args = ["$(location :gzip_dir)"],
-    data = [":gzip_dir"],
+    args = [
+        "$(location :gzip_dir)",
+        "$(rootpath :envoy_settings)",
+    ],
+    data = [
+        ":envoy_settings",
+        ":gzip_dir",
+    ],
     env = {"BUILDX_BAKE_ENTITLEMENTS_FS": "0"},
     tags = [
         "manual",

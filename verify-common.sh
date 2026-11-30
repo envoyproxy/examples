@@ -23,6 +23,11 @@ MANUAL="${MANUAL:-}"
 NAME="${NAME:-}"
 PATHS="${PATHS:-.}"
 UPARGS="${UPARGS:-}"
+# The version of Envoy to run the example with, if not its default, eg `dev`
+# or `v1.40.2`
+ENVOY_VERSION="${ENVOY_VERSION:-}"
+ENVOY_VERSION_OVERRIDE=docker-compose.override.yaml
+ENVOY_VERSION_OVERRIDE_MARK="# Written by verify-common.sh for ENVOY_VERSION"
 # Set this for an example with a service that cannot be healthy when it starts.
 UPNOWAIT="${UPNOWAIT:-}"
 ENVOY_EXAMPLES_DEBUG="${ENVOY_EXAMPLES_DEBUG:-}"
@@ -245,6 +250,36 @@ check_published_ports () {
     fi
 }
 
+# Give every image that the example builds the version of Envoy that was asked
+# for. Compose reads the override without being told to, so this also holds for
+# anything that an example does with Compose itself.
+_is_envoy_version_override () {
+    [[ -e "$ENVOY_VERSION_OVERRIDE" ]] \
+        && [[ "$(head -n 1 "$ENVOY_VERSION_OVERRIDE")" == "$ENVOY_VERSION_OVERRIDE_MARK" ]]
+}
+
+override_envoy_version () {
+    local override
+    # One that was left by a run that was stopped before it could clean up
+    if _is_envoy_version_override; then
+        rm -f "$ENVOY_VERSION_OVERRIDE"
+    fi
+    [[ -n "$ENVOY_VERSION" ]] || return 0
+    if [[ -e "$ENVOY_VERSION_OVERRIDE" ]]; then
+        echo "ERROR: ${ENVOY_VERSION_OVERRIDE} exists, and would be replaced to set ENVOY_VERSION" >&2
+        return 1
+    fi
+    override=$(
+        "${DOCKER_COMPOSE[@]}" config --no-interpolate --format json \
+            | jq --arg version "$ENVOY_VERSION" '
+                {services: (
+                    .services
+                    | with_entries(
+                        select(.value.build)
+                        | .value = {build: {args: {ENVOY_VERSION: $version}}}))}') || return 1
+    printf '%s\n%s\n' "$ENVOY_VERSION_OVERRIDE_MARK" "$override" > "$ENVOY_VERSION_OVERRIDE"
+}
+
 bring_up_example_stack () {
     local args path up_args wait_arg
     args=("${UPARGS[@]}")
@@ -255,6 +290,7 @@ bring_up_example_stack () {
     fi
     read -ra up_args <<< "up --quiet-pull --pull missing --build ${wait_arg} -d ${args[*]}"
 
+    override_envoy_version || return 1
     if [[ -z "$DOCKER_NO_PULL" ]]; then
         run_log "Pull the images ($path)"
         "${DOCKER_COMPOSE[@]}" pull -q
@@ -286,9 +322,13 @@ bring_up_example () {
         pushd "$path" > /dev/null || return 1
         bring_up_example_stack "$path" || {
             echo "ERROR: starting ${NAME} ${path}" >&2
+            popd > /dev/null
             return 1
         }
-        check_published_ports || return 1
+        check_published_ports || {
+            popd > /dev/null
+            return 1
+        }
         popd > /dev/null || return 1
     done
     if [[ "$DELAY" -ne "0" ]]; then
@@ -340,6 +380,9 @@ cleanup_stack () {
 
     run_log "Cleanup ($path)"
     "${DOCKER_COMPOSE[@]}" down "${down_args[@]}"
+    if _is_envoy_version_override; then
+        rm -f "$ENVOY_VERSION_OVERRIDE"
+    fi
 }
 
 debug_failure () {

@@ -79,3 +79,5 @@ lerna-debug.log*
 node_modules
 dist
 *.bak
+/*/docker-compose.override.yaml
+/*/*/docker-compose.override.yaml
