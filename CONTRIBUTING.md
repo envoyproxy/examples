@@ -58,10 +58,12 @@ steps by hand — is the product; everything else exists to serve and protect it
   framework variable with that port as the default — `ports: ["${PORT_PROXY:-10000}:10000"]`
   — so the docs and end users get a stable `localhost:10000`, while CI reserves a free host
   port and overrides the variable. You only declare the mapping and the default; the
-  framework does the masking, so examples run in parallel without colliding. `verify.sh` and
-  the docs use the resolved variable (`$PORT_PROXY`), never a hardcoded host port.
+  framework does the masking, so examples run in parallel without colliding. `verify.sh`
+  uses the resolved variable (`$PORT_PROXY`), never a hardcoded host port. The docs are the
+  other way round: they use the default port as written (`localhost:10000`), as that is
+  what a reader who has changed nothing will have.
 - **Publish the proxy port.** A reader must be able to bring the sandbox up and reach it
-  (`curl localhost:$PORT_PROXY/…`). A sealed rig that only talks to itself over the compose
+  (`curl localhost:10000/…`). A sealed rig that only talks to itself over the compose
   network via `docker compose exec` is not an example.
 - **Self-contained.** Mock or stub any upstreams so the sandbox runs offline and
   deterministically in CI.
@@ -136,7 +138,8 @@ exactly what this avoids.
       (permitted external-service setup steps are documented-only, exercised via a mock), uses
       framework helpers + `jq`, no bespoke harness.
 - [ ] Host ports published via framework variables with fixed defaults (`${PORT_x:-…}:…`), so
-      CI masks them; proxy port published; reader can `curl` it.
+      CI masks them; proxy port published; reader can `curl` it. `verify.sh` uses the
+      variables, and the docs the default ports.
 - [ ] Self-contained (mocked upstreams); no third-party service unless the narrow exception
       applies.
 - [ ] Listed in `EXAMPLE_TESTS` (every example is — that is how CI runs it).
