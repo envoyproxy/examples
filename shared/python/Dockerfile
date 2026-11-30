@@ -1,3 +1,9 @@
+ARG ENVOY_VERSION=dev
+
+
+FROM envoyproxy/envoy:${ENVOY_VERSION} AS envoy
+
+
 FROM python:3.12.16-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS python-base
 RUN rm -f /etc/apt/apt.conf.d/docker-clean \
     && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | tee /etc/apt/apt.conf.d/keep-cache
@@ -47,7 +53,7 @@ ADD tracing/service2.py /code/service.py
 
 
 FROM aiohttp-service AS aiohttp-tracing-service3
-COPY --from=envoyproxy/envoy:dev /usr/local/bin/envoy /usr/local/bin/envoy
+COPY --from=envoy /usr/local/bin/envoy /usr/local/bin/envoy
 COPY --chmod=777 tracing/start_service.sh /usr/local/bin/start_service.sh
 ADD tracing/service2.py /code/service.py
 ENTRYPOINT ["/usr/local/bin/start_service.sh"]

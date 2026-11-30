@@ -1,4 +1,6 @@
-FROM envoyproxy/envoy:dev
+ARG ENVOY_VERSION=dev
+
+FROM envoyproxy/envoy:${ENVOY_VERSION}
 COPY ./envoy.yaml /etc/envoy.yaml
 COPY ./lib/envoy_filter_http_wasm_example.wasm /lib/envoy_filter_http_wasm_example.wasm
 RUN chmod go+r /etc/envoy.yaml /lib/envoy_filter_http_wasm_example.wasm

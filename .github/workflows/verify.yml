@@ -20,6 +20,14 @@ jobs:
       contents: read
       packages: read
     uses: ./.github/workflows/_verify_examples.yml
+  # The examples are also run with the last release of Envoy
+  examples-release:
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/_verify_examples.yml
+    with:
+      envoy-version: v1.40.2
   build:
     permissions:
       contents: read

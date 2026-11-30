@@ -70,8 +70,11 @@ throttle () {
 }
 
 run_tests () {
-    local run="$1" args=() code=0 targets
+    local run="$1" args=() code=0 envoy_flags targets
     read -ra args <<< "${BAZEL_BUILD_EXTRA_OPTIONS:-}"
+    envoy_flags="$("$(dirname "${BASH_SOURCE[0]}")/envoy_flags.sh")" || return 1
+    read -ra envoy_flags <<< "$(echo "$envoy_flags" | tr '\n' ' ')"
+    args+=("${envoy_flags[@]}")
     read -ra targets <<< "$STRESS_TARGETS"
     touch "${STRESS_OUT}/.run-started"
     # Every run must run the tests, however they went last time

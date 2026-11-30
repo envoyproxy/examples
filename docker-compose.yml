@@ -66,7 +66,7 @@ services:
       USER_UID: "${UID:-1000}"
       GROUP_UID: "${UID:-1000}"
       GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
-      DEV_CONTAINER_ID: "${DEV_CONTAINER_ID:-}"
+      ENVOY_VERSION: "${ENVOY_VERSION:-}"
       DOCKER_BUILDKIT: "${DOCKER_BUILDKIT:-1}"
       COMPOSE_BAKE: "${COMPOSE_BAKE:-true}"
       BUILDKIT_PROGRESS: "${BUILDKIT_PROGRESS:-quiet}"
@@ -74,10 +74,9 @@ services:
     - bash
     - -c
     - |
-      # A cached pass is only known to be of this Envoy image if its id is given
-      cache=""
-      [[ -n "$$DEV_CONTAINER_ID" ]] || cache=--nocache_test_results
-      bazel test ${BAZEL_BUILD_EXTRA_OPTIONS} --config=examples --keep_going --test_output=errors $$cache //:verify_examples
+      # A cached pass is only for the Envoy images that it was run with
+      ENVOY_FLAGS="$$(tools/envoy_flags.sh)" || exit 1
+      bazel test ${BAZEL_BUILD_EXTRA_OPTIONS} $$ENVOY_FLAGS --config=examples --keep_going --test_output=errors //:verify_examples
 
   html:
     image: nginx

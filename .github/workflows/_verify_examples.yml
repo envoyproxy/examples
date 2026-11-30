@@ -6,6 +6,11 @@ permissions:
 on:
   workflow_call:
     inputs:
+      # The version of Envoy to run the examples with, if not their default,
+      # eg `dev` or `v1.40.2`
+      envoy-version:
+        type: string
+        default: ""
       # Run tools/stress.sh in place of the normal verification
       stress:
         type: boolean
@@ -112,31 +117,25 @@ jobs:
         common --config=bes
         EOF
         cat repo.bazelrc
-    # A cached pass is of the Envoy images with these ids. Most of the examples
-    # use the distroless image.
-    - run: |
-        DEV_CONTAINER_ID=""
-        for tag in dev distroless-dev; do
-            docker pull "envoyproxy/envoy:${tag}"
-            DEV_CONTAINER_ID+="$(docker inspect --format='{{.Id}}' "envoyproxy/envoy:${tag}") "
-        done
-        echo "DEV_CONTAINER_ID=${DEV_CONTAINER_ID% }" >> $GITHUB_ENV
     - if: ${{ ! inputs.stress }}
       run: |
         export UID
         printf '%s\n' 'common --config=ci' >> repo.bazelrc
-        docker compose run --quiet --quiet-pull --quiet-build examples bash -c '
-          bazel test ${BAZEL_BUILD_EXTRA_OPTIONS} --config=examples //:verify_examples --test_output=errors
+        docker compose run --quiet --quiet-pull --quiet-build -e ENVOY_VERSION examples bash -c '
+          ENVOY_FLAGS="$(tools/envoy_flags.sh)" || exit 1
+          BAZEL_OPTIONS="${BAZEL_BUILD_EXTRA_OPTIONS} ${ENVOY_FLAGS} --config=examples --test_output=errors"
+          bazel test ${BAZEL_OPTIONS} //:verify_examples
           result=$?
           mkdir -p port-manifests
           cp bazel-testlogs/*_result/test.outputs/*.ports.json port-manifests/ 2>/dev/null || true
           mkdir -p wait-for
           cp bazel-testlogs/*_result/test.outputs/*.wait_for.tsv wait-for/ 2>/dev/null || true
           [[ "$result" == 0 ]] || exit "$result"
-          bazel test ${BAZEL_BUILD_EXTRA_OPTIONS} --config=examples //:port_collision_test --test_output=errors --nocache_test_results
+          bazel test ${BAZEL_OPTIONS} --nocache_test_results //:port_collision_test
         '
       working-directory: examples
       env:
+        ENVOY_VERSION: ${{ inputs.envoy-version }}
         DOCKER_BUILDKIT: 1
         COMPOSE_BAKE: true
         BUILDKIT_PROGRESS: quiet
@@ -154,9 +153,11 @@ jobs:
           -e STRESS_LOAD \
           -e STRESS_THROTTLE_CPUS \
           -e STRESS_THROTTLE_SERVICES \
+          -e ENVOY_VERSION \
           examples tools/stress.sh
       working-directory: examples
       env:
+        ENVOY_VERSION: ${{ inputs.envoy-version }}
         DOCKER_BUILDKIT: 1
         COMPOSE_BAKE: true
         BUILDKIT_PROGRESS: quiet
@@ -184,13 +185,13 @@ jobs:
       if: always() && !inputs.stress
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
       with:
-        name: example-port-manifests
+        name: example-port-manifests${{ inputs.envoy-version && format('-{0}', inputs.envoy-version) || '' }}
         path: examples/port-manifests/*.ports.json
     - name: Upload wait_for records
       if: always() && !inputs.stress
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
       with:
-        name: example-wait-for
+        name: example-wait-for${{ inputs.envoy-version && format('-{0}', inputs.envoy-version) || '' }}
         path: examples/wait-for/*.wait_for.tsv
 
     - name: Free memory before caching

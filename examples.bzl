@@ -23,6 +23,25 @@ example_files = rule(
     },
 )
 
+def _envoy_settings_impl(ctx):
+    out = ctx.actions.declare_file("%s.env" % ctx.label.name)
+    ctx.actions.write(
+        out,
+        "ENVOY_VERSION=%s\nENVOY_IMAGE_ID=%s\n" % (
+            ctx.attr._version[BuildSettingInfo].value,
+            ctx.attr._image_id[BuildSettingInfo].value,
+        ),
+    )
+    return [DefaultInfo(files = depset([out]))]
+
+envoy_settings = rule(
+    implementation = _envoy_settings_impl,
+    attrs = {
+        "_version": attr.label(default = Label("//:envoy-version")),
+        "_image_id": attr.label(default = Label("//:envoy-image-id")),
+    },
+)
+
 def envoy_example(name, shared = ":shared_files", common_fun = ":verify-common.sh"):
     native.filegroup(
         name = "%s_files" % name,
@@ -90,9 +109,11 @@ def envoy_examples(examples):
                 example,
                 "$(location :%s_dir)" % example,
                 "$(rootpath tools/check_port_manifests.sh)",
+                "$(rootpath :envoy_settings)",
             ],
             data = [
                 ":%s_dir" % example,
+                ":envoy_settings",
                 "tools/check_port_manifests.sh",
             ],
             env = {"BUILDX_BAKE_ENTITLEMENTS_FS": "0"},

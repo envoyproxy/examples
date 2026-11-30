@@ -3,6 +3,7 @@
 EXAMPLE_NAME="${1}"
 EXAMPLE_DIR="${2}"
 CHECK_PORT_MANIFESTS="${TEST_SRCDIR}/${TEST_WORKSPACE}/${3}"
+ENVOY_SETTINGS="${TEST_SRCDIR}/${TEST_WORKSPACE}/${4}"
 # $HOME may be unset (or read-only) under `bazel test`
 WORKDIR="${TEST_TMPDIR:-${HOME:-/tmp}}"
 TMPOUT=$(mktemp -p "${WORKDIR}")
@@ -15,6 +16,12 @@ else
     CLEANUP_MANIFESTS=1
 fi
 export PORT_MANIFEST_DIR
+
+# The version of Envoy that was asked for with `--//:envoy-version`, if any
+ENVOY_VERSION="$(sed -n 's/^ENVOY_VERSION=//p' "$ENVOY_SETTINGS")"
+if [[ -n "$ENVOY_VERSION" ]]; then
+    export ENVOY_VERSION
+fi
 
 export COMPOSE_INTERACTIVE_NO_CLI=1
 export COMPOSE_PROGRESS=quiet

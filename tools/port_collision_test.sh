@@ -8,6 +8,14 @@ fi
 work="$(mktemp -d)"
 pids=()
 
+# The version of Envoy that was asked for with `--//:envoy-version`, if any
+if [[ -n "${2:-}" ]]; then
+    ENVOY_VERSION="$(sed -n 's/^ENVOY_VERSION=//p' "$root/$2")"
+    if [[ -n "$ENVOY_VERSION" ]]; then
+        export ENVOY_VERSION
+    fi
+fi
+
 cleanup () {
     local project
     for pid in "${pids[@]}"; do
