@@ -69,7 +69,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 #  https://github.com/envoyproxy/envoy/issues/11382#issuecomment-638012072
 #
 RUN echo "4a7d17d4724ee890490bcd6cfdedb12a02316a3d33214348d30979abd201f1ca  /usr/local/lib/libjaegertracing_plugin.so" > /tmp/checksum \
-         && curl --fail --retry 5 --retry-connrefused --retry-delay 2 -Lso /tmp/jaeger.tar.gz https://github.com/envoyproxy/misc/releases/download/jaegertracing-plugin/jaegertracing-plugin-centos.tar.gz \
+         && curl --fail --retry 5 --retry-all-errors --retry-delay 2 -Lso /tmp/jaeger.tar.gz https://github.com/envoyproxy/misc/releases/download/jaegertracing-plugin/jaegertracing-plugin-centos.tar.gz \
          && tar zxf /tmp/jaeger.tar.gz -C /usr/local/lib \
          && rm /tmp/jaeger.tar.gz \
          && mv /usr/local/lib/libjaegertracing.so.0.4.2 /usr/local/lib/libjaegertracing_plugin.so \

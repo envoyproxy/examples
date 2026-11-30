@@ -10,7 +10,7 @@ RUN --mount=type=tmpfs,target=/var/cache/apt \
     && apt-get update \
     && apt-get install -y libssl-dev ca-certificates curl \
     && test -n "${TARGETARCH}" || (echo "Error: TARGETARCH build arg must be set" && exit 1) \
-    && curl --retry 5 --retry-connrefused --retry-delay 2 -fsSL "https://github.com/envoyproxy/toolshed/releases/download/bins-v${BINS_VERSION}/echo-${ECHO_VERSION}-${TARGETARCH}" \
+    && curl --retry 5 --retry-all-errors --retry-delay 2 -fsSL "https://github.com/envoyproxy/toolshed/releases/download/bins-v${BINS_VERSION}/echo-${ECHO_VERSION}-${TARGETARCH}" \
          -o /usr/local/bin/example-echo \
     && case "${TARGETARCH}" in \
          amd64) EXPECTED_SHA="${ECHO_SHA256_amd64}" ;; \
