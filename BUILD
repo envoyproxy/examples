@@ -49,6 +49,7 @@ EXAMPLE_TESTS = [
     "postgres",
     "rbac",
     "redis",
+    "reverse_tunnel",
     "route-mirror",
     "single-page-app",
     "skywalking",

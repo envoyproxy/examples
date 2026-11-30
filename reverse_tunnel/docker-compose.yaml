@@ -1,0 +1,34 @@
+services:
+
+  responder-envoy:
+    build:
+      context: .
+      dockerfile: ../shared/envoy/Dockerfile
+      args:
+        ENVOY_CONFIG: responder-envoy.yaml
+        ENVOY_VARIANT: v1.40.2
+    ports:
+    - "${PORT_PROXY:-10000}:10000"
+    - "${PORT_ADMIN0:-9901}:9901"
+
+  initiator-envoy:
+    build:
+      context: .
+      dockerfile: ../shared/envoy/Dockerfile
+      args:
+        ENVOY_CONFIG: initiator-envoy.yaml
+        ENVOY_VARIANT: v1.40.2
+    depends_on:
+      responder-envoy:
+        condition: service_healthy
+      service:
+        condition: service_started
+    ports:
+    - "${PORT_ADMIN1:-9902}:9901"
+
+  service:
+    image: ${COMPOSE_PROJECT_NAME}-echo
+    build:
+      context: ../shared/echo
+    environment:
+      ECHO_HOSTNAME: service
