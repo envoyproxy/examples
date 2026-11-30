@@ -10,6 +10,9 @@ Jaeger tracing
    :ref:`curl <start_sandboxes_setup_curl>`
         Used to make HTTP requests.
 
+   :ref:`jq <start_sandboxes_setup_jq>`
+        Parse JSON output from the Jaeger API.
+
 The Jaeger tracing sandbox demonstrates Envoy's :ref:`request tracing <arch_overview_tracing>`
 capabilities using `Jaeger <https://jaegertracing.io/>`_ as the tracing provider. This sandbox
 is very similar to the front proxy architecture described above, with one difference:
@@ -36,6 +39,8 @@ of tracing, the application has to propagate trace headers that Envoy generates,
 calls to other services. In the sandbox we have provided, the simple aiohttp app
 (see trace function in :download:`examples/shared/python/tracing/service.py <_include/shared/python/tracing/service.py>`) acting as service1 propagates
 the trace headers while making an outbound call to service2.
+
+The front Envoy also adds some tags of its own to the spans that it creates, with ``custom_tags``.
 
 Step 1: Build the sandbox
 *************************
@@ -96,6 +101,58 @@ to service2, as well as the latency incurred at each hop.
 The trace should look similar to the image below:
 
 .. image:: /start/sandboxes/_include/jaeger-tracing/_static/jaeger_tracing.png
+
+Step 4: Add your own tags to a span
+***********************************
+
+A span has tags, which say something about the request that it is for, and which you can search for
+and filter on in Jaeger. Envoy adds some to every span, such as the response code. You can add your own
+with ``custom_tags``, in the ``tracing`` configuration of the HTTP connection manager.
+
+The front Envoy is configured with one of each of the kinds of tag that there are:
+
+.. literalinclude:: _include/jaeger-tracing/envoy.yaml
+   :language: yaml
+   :start-at: custom_tags:
+   :end-before: codec_type:
+   :dedent: 12
+
+``literal``
+    The tag always has the value that is given.
+
+``request_header``
+    The value is taken from a header of the request, here its path.
+
+``environment``
+    The value is taken from the environment that Envoy was started with, here the name of its host.
+
+``metadata``
+    The value is taken from the metadata of the request, which is set by a filter. Here that is a
+    Lua filter, which is also in :download:`envoy.yaml <_include/jaeger-tracing/envoy.yaml>`:
+
+    .. literalinclude:: _include/jaeger-tracing/envoy.yaml
+       :language: yaml
+       :start-at: - name: envoy.filters.http.lua
+       :end-before: - name: envoy.filters.http.router
+       :dedent: 10
+
+In the Jaeger UI, click on the ``front-proxy`` span of a trace, and open its ``Tags``.
+
+You can also ask the Jaeger API for the tags of the last trace from the ``front-proxy``:
+
+.. code-block:: console
+
+    $ curl -s "localhost:16686/api/traces?service=front-proxy&limit=1" \
+        | jq '[.data[0].spans[].tags[] | select(.key | startswith("tag_"))] | from_entries'
+    {
+      "tag_env_hostname": "71ecb1fdf16f",
+      "tag_literal": "literal value",
+      "tag_metadata": "hello from lua",
+      "tag_request_header": "/trace/1"
+    }
+
+Only the front Envoy is configured with these, so the spans from ``service1`` and ``service2`` do not
+have them.
 
 .. seealso::
 
