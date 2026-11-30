@@ -2,6 +2,9 @@
 
 export NAME=dynamic-config-cp
 export UPARGS=" proxy"
+# Envoy is not ready until the control plane has configured it, so do not wait
+# for it to be healthy.
+export UPNOWAIT=1
 
 # shellcheck source=verify-common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../verify-common.sh"
@@ -19,9 +22,10 @@ curl -s "http://localhost:${PORT_ADMIN}/config_dump" \
     | grep NO_CLUSTERS
 
 run_log "Bring up go-control-plane"
-"${DOCKER_COMPOSE[@]}" up --build --wait -d go-control-plane
 # Envoy has been failing to connect to the control plane, and backs off for
-# up to 2s (see `retry_back_off` in envoy.yaml) before it tries again.
+# up to 2s (see `retry_back_off` in envoy.yaml) before it tries again. It is
+# healthy once it has its configuration, so wait for that too.
+compose_up --build --wait -d go-control-plane proxy
 wait_for 45 sh -c "\
          curl -s \"http://localhost:${PORT_PROXY}\" \
          | jq -r '.hostname' \

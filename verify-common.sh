@@ -23,6 +23,8 @@ MANUAL="${MANUAL:-}"
 NAME="${NAME:-}"
 PATHS="${PATHS:-.}"
 UPARGS="${UPARGS:-}"
+# Set this for an example with a service that cannot be healthy when it starts.
+UPNOWAIT="${UPNOWAIT:-}"
 ENVOY_EXAMPLES_DEBUG="${ENVOY_EXAMPLES_DEBUG:-}"
 
 
@@ -244,10 +246,14 @@ check_published_ports () {
 }
 
 bring_up_example_stack () {
-    local args path up_args
+    local args path up_args wait_arg
     args=("${UPARGS[@]}")
     path="$1"
-    read -ra up_args <<< "up --quiet-pull --pull missing --build --wait -d ${args[*]}"
+    wait_arg="--wait"
+    if [[ -n "$UPNOWAIT" ]]; then
+        wait_arg=""
+    fi
+    read -ra up_args <<< "up --quiet-pull --pull missing --build ${wait_arg} -d ${args[*]}"
 
     if [[ -z "$DOCKER_NO_PULL" ]]; then
         run_log "Pull the images ($path)"

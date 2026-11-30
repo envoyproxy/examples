@@ -28,7 +28,8 @@ First build the containers and start the ``proxy`` container.
 
 This should also start two upstream HTTP echo servers, ``service1`` and ``service2``.
 
-The control plane has not yet been started.
+The control plane has not yet been started, and Envoy is not ready until it has been configured by it,
+so the ``proxy`` container is not yet ``healthy``.
 
 .. code-block:: console
 
@@ -40,9 +41,9 @@ The control plane has not yet been started.
 
            Name                            Command                State                     Ports
     ------------------------------------------------------------------------------------------------------------------------
-    dynamic-config-cp_proxy_1      /docker-entrypoint.sh /usr ... Up      0.0.0.0:10000->10000/tcp, 0.0.0.0:19000->19000/tcp
-    dynamic-config-cp_service1_1   /bin/echo-server               Up      8080/tcp
-    dynamic-config-cp_service2_1   /bin/echo-server               Up      8080/tcp
+    dynamic-config-cp_proxy_1      /docker-entrypoint.sh /usr ... Up (health: starting)   0.0.0.0:10000->10000/tcp, 0.0.0.0:19000->19000/tcp
+    dynamic-config-cp_service1_1   /bin/echo-server               Up                      8080/tcp
+    dynamic-config-cp_service2_1   /bin/echo-server               Up                      8080/tcp
 
 Step 2: Check initial config and web response
 *********************************************
@@ -76,33 +77,31 @@ have been configured yet:
 Step 3: Start the control plane
 *******************************
 
-Start up the ``go-control-plane`` service.
+Start up the ``go-control-plane`` service, and wait for it and the ``proxy`` to become ``healthy``.
 
-You may need to wait a moment or two for it to become ``healthy``.
+Envoy has been trying to connect to the control plane since it started, and waits longer after each failure.
+By default that can be up to 30 seconds. This example sets ``retry_back_off`` for the control plane's
+gRPC service so that it is at most 2 seconds.
+
+Once Envoy has connected and received its configuration, the ``proxy`` is ``healthy``.
 
 .. code-block:: console
 
-    $ docker compose up --build -d go-control-plane
+    $ docker compose up --build -d --wait go-control-plane proxy
     $ docker compose ps
 
             Name                                Command                  State                    Ports
     -------------------------------------------------------------------------------------------------------------------------------------
     dynamic-config-cp_go-control-plane_1  bin/example -debug             Up (healthy)
-    dynamic-config-cp_proxy_1             /docker-entrypoint.sh /usr ... Up            0.0.0.0:10000->10000/tcp, 0.0.0.0:19000->19000/tcp
+    dynamic-config-cp_proxy_1             /docker-entrypoint.sh /usr ... Up (healthy)  0.0.0.0:10000->10000/tcp, 0.0.0.0:19000->19000/tcp
     dynamic-config-cp_service1_1          /bin/echo-server               Up            8080/tcp
     dynamic-config-cp_service2_1          /bin/echo-server               Up            8080/tcp
 
 Step 4: Query the proxy
 ***********************
 
-Once the control plane has started and is ``healthy``, you should be able to make a request to port ``10000``,
+Now that the control plane and the ``proxy`` are ``healthy``, you should be able to make a request to port ``10000``,
 which will be served by ``service1``.
-
-Envoy has been trying to connect to the control plane since it started, and waits longer after each failure.
-By default that can be up to 30 seconds. This example sets ``retry_back_off`` for the control plane's
-gRPC service so that it is at most 2 seconds.
-
-If the request fails, try again until Envoy has connected and received its configuration.
 
 .. code-block:: console
 
