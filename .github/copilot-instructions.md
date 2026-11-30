@@ -49,8 +49,11 @@ generic style nits.
    *host-published* port must use the framework variable with a fixed default (e.g.
    `ports: ["${PORT_PROXY:-10000}:10000"]`) so CI can mask all host ports to reserved free
    ports and examples run in parallel without conflict. Flag a host-port publication whose
-   host side is hardcoded with no `${PORT_…:-}` variable, and any `verify.sh`/docs request
-   that uses a hardcoded host port instead of the resolved variable. The proxy's host port
+   host side is hardcoded with no `${PORT_…:-}` variable, and any `verify.sh` request
+   that uses a hardcoded host port instead of the resolved variable. Do NOT flag
+   `example.rst` for using the default ports as written (e.g. `curl localhost:10000`): the
+   docs show what a reader who has changed nothing will have, and must not use the
+   variables. The proxy's host port
    must be published so a reader can reach it; flag sealed `docker compose exec`-only setups
    with no published port.
 7. **Self-contained.** Flag dependencies on third-party/external services (accounts, SaaS,
