@@ -280,6 +280,28 @@ override_envoy_version () {
     printf '%s\n%s\n' "$ENVOY_VERSION_OVERRIDE_MARK" "$override" > "$ENVOY_VERSION_OVERRIDE"
 }
 
+# Where the output of the builds is turned off, as it is in CI where there is a
+# lot of it, keep it and show it if the services cannot be brought up, as it
+# says why.
+_up_with_build_output () {
+    local log status=0
+    if [[ "${BUILDKIT_PROGRESS:-}" != quiet && "${COMPOSE_PROGRESS:-}" != quiet ]]; then
+        "${DOCKER_COMPOSE[@]}" "${@}"
+        return
+    fi
+    log="$(mktemp)"
+    # Compose's own setting wins over BuildKit's, so both are needed.
+    COMPOSE_PROGRESS=plain BUILDKIT_PROGRESS=plain "${DOCKER_COMPOSE[@]}" "${@}" > "$log" 2>&1 || status=$?
+    if [[ "$status" != 0 ]]; then
+        cat "$log"
+    elif [[ "${COMPOSE_PROGRESS:-}" != quiet ]]; then
+        # What there would have been without the builds
+        grep -v '^#[0-9]' "$log" | cat -s || true
+    fi
+    rm -f "$log"
+    return "$status"
+}
+
 bring_up_example_stack () {
     local args path up_args wait_arg
     args=("${UPARGS[@]}")
@@ -297,7 +319,7 @@ bring_up_example_stack () {
         echo
     fi
     run_log "Bring up services ($path)"
-    "${DOCKER_COMPOSE[@]}" "${up_args[@]}" || return 1
+    _up_with_build_output "${up_args[@]}" || return 1
 
     if [[ -n "$ENVOY_EXAMPLES_DEBUG" ]]; then
         echo "----------------------------------------------"
