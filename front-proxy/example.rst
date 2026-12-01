@@ -219,44 +219,23 @@ requests by doing a round robin of the three ``service1`` machines:
     <
     Hello from behind Envoy (service 1)! hostname: 36418bc3c824 resolvedhostname: 192.168.160.4
 
-Step 4: Enter containers and curl services
-******************************************
-
-In addition of using ``curl`` from your host machine, you can also enter the
-containers themselves and ``curl`` from inside them. To enter a container you
-can use ``docker compose exec <container_name> /bin/bash``. For example we can
-enter the ``front-envoy`` container, and ``curl`` for services locally:
-
-.. code-block:: console
-
-    $ docker compose exec front-envoy /bin/bash
-    root@81288499f9d7:/# curl localhost:8080/service/1
-    Hello from behind Envoy (service 1)! hostname: 85ac151715c6 resolvedhostname: 172.19.0.3
-    root@81288499f9d7:/# curl localhost:8080/service/1
-    Hello from behind Envoy (service 1)! hostname: 20da22cfc955 resolvedhostname: 172.19.0.5
-    root@81288499f9d7:/# curl localhost:8080/service/1
-    Hello from behind Envoy (service 1)! hostname: f26027f1ce28 resolvedhostname: 172.19.0.6
-    root@81288499f9d7:/# curl localhost:8080/service/2
-    Hello from behind Envoy (service 2)! hostname: 92f4a3737bbc resolvedhostname: 172.19.0.2
-
-Step 5: Enter container and curl admin
-**************************************
+Step 4: curl admin
+******************
 
 When Envoy runs it also attaches an ``admin`` to your desired port.
 
-In the example configs the admin is bound to port ``8001``.
+In the example configs the admin is bound to port ``8001``, which is published to your host machine.
 
 We can ``curl`` it to gain useful information:
 
 - :ref:`/server_info <operations_admin_interface_server_info>` provides information about the Envoy version you are running.
 - :ref:`/stats <operations_admin_interface_stats>` provides statistics about the  Envoy server.
 
-In the example we can enter the ``front-envoy`` container to query admin:
+In the example we can query the admin of the ``front-envoy`` container:
 
 .. code-block:: console
 
-    $ docker compose exec front-envoy /bin/bash
-    root@e654c2c83277:/# curl localhost:8001/server_info
+    $ curl localhost:8001/server_info
 
 .. code-block:: json
 
@@ -304,7 +283,7 @@ In the example we can enter the ``front-envoy`` container to query admin:
 
 .. code-block:: console
 
-    root@e654c2c83277:/# curl localhost:8001/stats
+    $ curl localhost:8001/stats
     cluster.service1.external.upstream_rq_200: 7
     ...
     cluster.service1.membership_change: 2

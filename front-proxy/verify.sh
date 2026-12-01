@@ -21,11 +21,11 @@ run_log "Scale up docker service1=3"
 compose_up --wait -d --scale service1=3
 
 round_robin_service1 () {
-    "${DOCKER_COMPOSE[@]}" exec -T front-envoy bash -c "\
-        curl -s http://localhost:8080/service/1 \
-        && curl -s http://localhost:8080/service/1 \
-        && curl -s http://localhost:8080/service/1" \
-        | grep Hello | grep "service 1"
+    {
+        curl -s "http://localhost:${PORT_PROXY}/service/1" \
+            && curl -s "http://localhost:${PORT_PROXY}/service/1" \
+            && curl -s "http://localhost:${PORT_PROXY}/service/1"
+    } | grep Hello | grep "service 1"
 }
 
 run_log "Test round-robin localhost:${PORT_PROXY}/service/1"
@@ -33,11 +33,8 @@ run_log "Test round-robin localhost:${PORT_PROXY}/service/1"
 # retry until the round-robin resolves.
 wait_for 10 round_robin_service1
 
-run_log "Test service inside front-envoy: localhost:${PORT_PROXY}/service/2"
-wait_for 10 bash -c "${DOCKER_COMPOSE[*]} exec -T front-envoy curl -s http://localhost:8080/service/2 | grep Hello | grep 'service 2'"
-
 run_log "Test service info: localhost:${PORT_STATS}/server_info"
-"${DOCKER_COMPOSE[@]}" exec -T front-envoy curl -s "http://localhost:8001/server_info" | jq '.'
+curl -s "http://localhost:${PORT_STATS}/server_info" | jq '.'
 
 run_log "Test service stats: localhost:${PORT_STATS}/stats"
-"${DOCKER_COMPOSE[@]}" exec -T front-envoy curl -s "http://localhost:8001/stats" | grep ":"
+curl -s "http://localhost:${PORT_STATS}/stats" | grep ":"
