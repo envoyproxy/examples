@@ -78,18 +78,26 @@ jobs:
       id: cache
       with:
         path: /cache/docker
-        # The images are not the same for each version of Envoy that the examples are run with,
-        # and these are saved at the end of the job, so they each have their own.
-        key: ${{ runner.os }}-docker-${{ inputs.envoy-version || 'default' }}-${{ hashFiles('examples/**/Dockerfile*') }}
+        # There is one archive, which every job starts from: the last that was saved. It is
+        # saved by the job on `main` that runs the examples with `dev`, when that job has
+        # built or pulled something that the archive did not have. A key is only matched
+        # exactly by the job that saved it, so `cache-matched-key` is what says that an
+        # archive was restored, and not `cache-hit`.
+        key: ${{ runner.os }}-docker-examples-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          ${{ runner.os }}-docker-examples-
     - run: |
         TEMPDIR=/cache/docker
         sudo mkdir -p /var/lib/docker-examples
         zstd --stdout -d "${TEMPDIR}/docker.tar.zst" | sudo tar --warning=no-timestamp -xf - -C /var/lib/docker-examples
         sudo rm "${TEMPDIR}/docker.tar.zst"
-      if: steps.cache.outputs.cache-hit == 'true'
-    - run: |
+      if: steps.cache.outputs.cache-matched-key != ''
+    - id: restored
+      run: |
+        sudo mkdir -p /var/lib/docker-examples
         sudo du -ch /var/lib/docker | grep total
         sudo du -ch /var/lib/docker-examples | grep total
+        echo "size=$(sudo du -sm /var/lib/docker-examples | cut -f1)" >> "$GITHUB_OUTPUT"
         sudo df -h
     - uses: actions/cache@v6
       with:
@@ -196,24 +204,48 @@ jobs:
         name: example-wait-for${{ inputs.envoy-version && format('-{0}', inputs.envoy-version) || '' }}
         path: examples/wait-for/*.wait_for.tsv
 
+    # What Docker has stored is only saved by the job on `main` that runs the examples with
+    # `dev`, and only when it has changed: most runs build few of the examples, as the
+    # results of the others are cached by Bazel.
+    - id: changed
+      if: github.event_name != 'pull_request' && !inputs.stress && !inputs.envoy-version
+      continue-on-error: true
+      run: |
+        SIZE=$(sudo du -sm /var/lib/docker-examples | cut -f1)
+        echo "Docker of the examples: ${RESTORED_SIZE}MB restored, ${SIZE}MB now"
+        if (( SIZE - RESTORED_SIZE > 100 || RESTORED_SIZE - SIZE > 100 )); then
+            echo "save=true" >> "$GITHUB_OUTPUT"
+        fi
+      env:
+        RESTORED_SIZE: ${{ steps.restored.outputs.size }}
+
     - name: Report and prune what Docker has stored
-      # The archive is of everything that the Docker of the examples has stored. What it has
-      # is reported, to see what the archive is made of, and what is of no use to the next run
-      # is removed: the containers, the volumes, and the images that are no longer tagged. The
-      # build cache is what makes the next build quicker, and is kept.
-      if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request' && !inputs.stress
+      # The archive has to be much smaller than the 10GB of caches that a repository has, or it
+      # is removed as soon as it is saved. Nearly all of what Docker has stored is build cache
+      # (15GB, when all of the examples are built), so that is pruned to a budget: what was
+      # used least recently is removed first. The images are removed: they are built again
+      # from the build cache.
+      if: steps.changed.outputs.save == 'true'
       continue-on-error: true
       working-directory: examples
       run: |
-        docker compose run --rm examples bash -c '
+        docker compose run --rm -e DOCKER_CACHE_BUDGET examples bash -c '
             docker system df
+            echo "The largest of the build cache:"
+            docker system df -v --format "{{range .BuildCache}}{{.Size}}\t{{.CacheType}}\t{{.LastUsedAt}}\t{{.Description}}\n{{end}}" \
+                | sort -t "$(printf "\t")" -k1,1 -h -r | head -n 40 | cut -c1-200
             docker container prune --force > /dev/null
             docker volume prune --all --force > /dev/null
-            docker image prune --force > /dev/null
+            docker image prune --all --force > /dev/null
+            # `--keep-storage` is `--reserved-space` in newer versions of Docker.
+            docker builder prune --all --force --reserved-space "$DOCKER_CACHE_BUDGET" > /dev/null 2>&1 \
+                || docker builder prune --all --force --keep-storage "$DOCKER_CACHE_BUDGET" > /dev/null
             docker system df'
+      env:
+        DOCKER_CACHE_BUDGET: 5GB
 
     - name: Free memory before caching
-      if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request' && !inputs.stress
+      if: steps.changed.outputs.save == 'true'
       continue-on-error: true
       working-directory: examples
       run: |
@@ -236,18 +268,13 @@ jobs:
         ls -alh "${TEMPDIR}/docker.tar.zst"
         ARCHIVE_SIZE=$(stat -c %s "${TEMPDIR}/docker.tar.zst")
         echo "::notice::Docker cache archive size: $(numfmt --to=iec-i --suffix=B "$ARCHIVE_SIZE") ($ARCHIVE_SIZE bytes)"
-        if (( ARCHIVE_SIZE > 9 * 1024 * 1024 * 1024 )); then
-          echo "::warning::Docker cache archive exceeds 9 GiB, approaching the 10 GB per-entry cache limit."
+        if (( ARCHIVE_SIZE > 5 * 1024 * 1024 * 1024 )); then
+          echo "::warning::Docker cache archive exceeds 5 GiB: two of them do not fit in the 10 GB of caches of the repository."
         fi
-      if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request' && !inputs.stress
+      if: steps.changed.outputs.save == 'true'
     - uses: actions/cache/save@v6
-      if: >-
-        steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-        && !inputs.stress
-        && steps.archive.outcome == 'success'
+      if: steps.changed.outputs.save == 'true' && steps.archive.outcome == 'success'
       continue-on-error: true
       with:
         path: /cache/docker
-        # The images are not the same for each version of Envoy that the examples are run with,
-        # and these are saved at the end of the job, so they each have their own.
-        key: ${{ runner.os }}-docker-${{ inputs.envoy-version || 'default' }}-${{ hashFiles('examples/**/Dockerfile*') }}
+        key: ${{ runner.os }}-docker-examples-${{ github.run_id }}-${{ github.run_attempt }}
