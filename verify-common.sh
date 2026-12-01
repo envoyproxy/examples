@@ -26,6 +26,10 @@ UPARGS="${UPARGS:-}"
 # The version of Envoy to run the example with, if not its default, eg `dev`
 # or `v1.40.2`
 ENVOY_VERSION="${ENVOY_VERSION:-}"
+# A repository of a registry to read the build cache of the images from, and one
+# to write it to, eg `ghcr.io/envoyproxy/examples-build-cache`
+EXAMPLES_BUILD_CACHE_FROM="${EXAMPLES_BUILD_CACHE_FROM:-}"
+EXAMPLES_BUILD_CACHE_TO="${EXAMPLES_BUILD_CACHE_TO:-}"
 ENVOY_VERSION_OVERRIDE=docker-compose.override.yaml
 ENVOY_VERSION_OVERRIDE_MARK="# Written by verify-common.sh for ENVOY_VERSION"
 # Set this for an example with a service that cannot be healthy when it starts.
@@ -264,19 +268,33 @@ override_envoy_version () {
     if _is_envoy_version_override; then
         rm -f "$ENVOY_VERSION_OVERRIDE"
     fi
-    [[ -n "$ENVOY_VERSION" ]] || return 0
+    [[ -n "${ENVOY_VERSION}${EXAMPLES_BUILD_CACHE_FROM}${EXAMPLES_BUILD_CACHE_TO}" ]] || return 0
     if [[ -e "$ENVOY_VERSION_OVERRIDE" ]]; then
         echo "ERROR: ${ENVOY_VERSION_OVERRIDE} exists, and would be replaced to set ENVOY_VERSION" >&2
         return 1
     fi
+    # The build cache of each image can be read from, and written to, a registry
+    # (`EXAMPLES_BUILD_CACHE_FROM`, `EXAMPLES_BUILD_CACHE_TO`: a repository of
+    # one, which has a tag for each image). It is never what fails a build.
     override=$(
         "${DOCKER_COMPOSE[@]}" config --no-interpolate --format json \
-            | jq --arg version "$ENVOY_VERSION" '
+            | jq --arg version "$ENVOY_VERSION" \
+                 --arg name "$NAME" \
+                 --arg cache_from "$EXAMPLES_BUILD_CACHE_FROM" \
+                 --arg cache_to "$EXAMPLES_BUILD_CACHE_TO" '
                 {services: (
                     .services
                     | with_entries(
                         select(.value.build)
-                        | .value = {build: {args: {ENVOY_VERSION: $version}}}))}') || return 1
+                        | .key as $service
+                        | .value = {build: (
+                            (if $version != "" then {args: {ENVOY_VERSION: $version}} else {} end)
+                            + (if $cache_from != "" then
+                                 {cache_from: ["type=registry,ref=\($cache_from):\($name)-\($service)"]}
+                               else {} end)
+                            + (if $cache_to != "" then
+                                 {cache_to: ["type=registry,ref=\($cache_to):\($name)-\($service),mode=max,ignore-error=true"]}
+                               else {} end))}))}') || return 1
     printf '%s\n%s\n' "$ENVOY_VERSION_OVERRIDE_MARK" "$override" > "$ENVOY_VERSION_OVERRIDE"
 }
 
