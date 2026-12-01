@@ -175,6 +175,12 @@ ENV
     [[ "$(tail -n +2 "$ENVOY_VERSION_OVERRIDE" | jq -cS .)" == "$expected" ]] \
         || fail "build cache override with Envoy: $(cat "$ENVOY_VERSION_OVERRIDE")"
     rm -f "$ENVOY_VERSION_OVERRIDE"
+    # A directory is read from, and written to, as one: each image has its own in it.
+    EXAMPLES_BUILD_CACHE_FROM=/cache EXAMPLES_BUILD_CACHE_TO=/cache override_envoy_version
+    expected='{"services":{"envoy":{"build":{}},"proxy":{"build":{"cache_from":["type=local,src=/cache/fixture-proxy"],"cache_to":["type=local,dest=/cache/fixture-proxy,mode=max,ignore-error=true"]}}}}'
+    [[ "$(tail -n +2 "$ENVOY_VERSION_OVERRIDE" | jq -cS .)" == "$expected" ]] \
+        || fail "build cache override with a directory: $(cat "$ENVOY_VERSION_OVERRIDE")"
+    rm -f "$ENVOY_VERSION_OVERRIDE"
     EXAMPLES_BUILD_CACHE_EXAMPLES="another"
     override_envoy_version
     [[ ! -e "$ENVOY_VERSION_OVERRIDE" ]] || fail "build cache set for an example that is not named"

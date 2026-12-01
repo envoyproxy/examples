@@ -30,8 +30,13 @@ ENVOY_VERSION="${ENVOY_VERSION:-}"
 # a cache that is kept between runs.
 #
 # - `EXAMPLES_BUILD_CACHE_FROM`, `EXAMPLES_BUILD_CACHE_TO`: where to read it
-#   from, and where to write it to. `gha`, for the cache of GitHub Actions, or a
-#   repository of a registry, eg `ghcr.io/envoyproxy/examples-build-cache`.
+#   from, and where to write it to. One of:
+#   - `gha`, for the cache of GitHub Actions. BuildKit needs its credentials,
+#     which can also write to it.
+#   - a directory (a path that begins with `/`), which has a directory for each
+#     image. Nothing is needed to read it, so it can be given to what must not
+#     write to where it is kept: restored before, and saved after or not.
+#   - a repository of a registry, eg `ghcr.io/envoyproxy/examples-build-cache`.
 # - `EXAMPLES_BUILD_CACHE_EXAMPLES`: the names of the examples to do so for.
 #   The others are built without it.
 # - `EXAMPLES_BUILD_CACHE_ENVOY`: set this for the images that are Envoy and its
@@ -320,8 +325,9 @@ override_envoy_version () {
                 # examples are run with, so each has its own.
                 def id($service):
                     "\(if $version != "" then "\($version)-" else "" end)\($name)-\($service)";
-                def cache($where; $service):
+                def cache($where; $service; $path):
                     if $where == "gha" then "type=gha,scope=\(id($service))"
+                    elif ($where | startswith("/")) then "type=local,\($path)=\($where)/\(id($service))"
                     else "type=registry,ref=\($where):\(id($service))" end;
                 {services: (
                     .services
@@ -331,10 +337,10 @@ override_envoy_version () {
                         | .value = {build: (
                             (if $version != "" then {args: {ENVOY_VERSION: $version}} else {} end)
                             + (if $cache_from != "" and (envoy | not) then
-                                 {cache_from: [cache($cache_from; $service)]}
+                                 {cache_from: [cache($cache_from; $service; "src")]}
                                else {} end)
                             + (if $cache_to != "" and (envoy | not) then
-                                 {cache_to: ["\(cache($cache_to; $service)),mode=max,ignore-error=true"]}
+                                 {cache_to: ["\(cache($cache_to; $service; "dest")),mode=max,ignore-error=true"]}
                                else {} end))}))}') || return 1
     printf '%s\n%s\n' "$ENVOY_VERSION_OVERRIDE_MARK" "$override" > "$ENVOY_VERSION_OVERRIDE"
 }
