@@ -8,7 +8,7 @@ export NAME=dynamic-mod-rust
 run_log "Test connection"
 wait_for 10 bash -c "\
          responds_with \
-         'Request served by' \
+         '\"hostname\"' \
          http://localhost:${PORT_PROXY}"
 
 run_log "Test dynamic module response header"

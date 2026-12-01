@@ -65,7 +65,7 @@ Change to the ``dynamic-mod-rust`` directory, and start the composition:
 
     NAME                             COMMAND                  SERVICE       STATUS
     dynamic-mod-rust-proxy-1         "/docker-entrypoint.…"   proxy         Up
-    dynamic-mod-rust-web_service-1   "/bin/echo-server"       web_service   Up
+    dynamic-mod-rust-web_service-1   "example-echo -c /et…"   web_service   Up
 
 Step 2: Check web response
 **************************
