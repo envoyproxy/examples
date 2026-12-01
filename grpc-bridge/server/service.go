@@ -14,6 +14,7 @@ import (
 )
 
 type KV struct {
+	kv.UnimplementedKVServer
 	sync.Mutex
 	store map[string]string
 }

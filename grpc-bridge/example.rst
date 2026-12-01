@@ -58,10 +58,11 @@ respective directories:
 .. code-block:: console
 
   $ ls -la client/kv/kv_pb2.py
-  -rw-r--r--  1 mdesales  CORP\Domain Users  9527 Nov  6 21:59 client/kv/kv_pb2.py
+  -rw-r--r--  1 mdesales  CORP\Domain Users  2106 Nov  6 21:59 client/kv/kv_pb2.py
 
-  $ ls -la server/kv/kv.pb.go
-  -rw-r--r--  1 mdesales  CORP\Domain Users  9994 Nov  6 21:59 server/kv/kv.pb.go
+  $ ls -la server/kv/kv.pb.go server/kv/kv_grpc.pb.go
+  -rw-r--r--  1 mdesales  CORP\Domain Users  7519 Nov  6 21:59 server/kv/kv.pb.go
+  -rw-r--r--  1 mdesales  CORP\Domain Users  5203 Nov  6 21:59 server/kv/kv_grpc.pb.go
 
 These generated Python and Go stubs can be included as external modules.
 
