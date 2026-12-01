@@ -1,9 +1,3 @@
-# The snapshot of the package archives that packages are installed from, as
-# `YYYYMMDDTHHMMSSZ`: any time that https://snapshot.ubuntu.com and
-# https://snapshot.debian.org have. To update it, set it to a later time.
-ARG APT_SNAPSHOT=20261113T000000Z
-
-
 # https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
 FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651ce6f852510875e2fc243b2e9ebc818cef012 AS healthcheck
 
@@ -28,33 +22,10 @@ FROM scratch AS app-deps-src
 
 FROM node-base AS yarn
 ARG SERVICE_PORT=3000
-ENV DEBIAN_FRONTEND=noninteractive \
-    SERVICE_PORT=$SERVICE_PORT
+ENV SERVICE_PORT=$SERVICE_PORT
 COPY --chmod=755 ./scripts/entrypoint.sh /entrypoint.sh
 COPY --chmod=755 ./scripts/build.sh /usr/local/bin/build.sh
 COPY --chmod=755 ./scripts/dev.sh /usr/local/bin/dev.sh
-COPY --chmod=644 ./routes.jq /usr/local/share/routes.jq
-RUN { echo 'Acquire::Retries "5";'; \
-      echo 'Acquire::Retries::Delay::Maximum "30";'; \
-      echo 'Acquire::http::Timeout "60";'; \
-      echo 'Acquire::https::Timeout "60";'; } > /etc/apt/apt.conf.d/80-retries
-# Packages are installed from a snapshot of the archive, and not from its
-# mirrors: what is installed is then the same for every build, and a build does
-# not need the mirrors to be there.
-ARG APT_SNAPSHOT
-RUN for sources in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list; do \
-        if [ -e "$sources" ]; then \
-            sed -i -E \
-                -e "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://ports\.ubuntu\.com/ubuntu-ports/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://deb\.debian\.org/debian-security/?#http://snapshot.debian.org/archive/debian-security/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://deb\.debian\.org/debian/?#http://snapshot.debian.org/archive/debian/${APT_SNAPSHOT}/#g" \
-                "$sources"; \
-        fi; \
-    done \
-    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/80-snapshot
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends jq yq
 # Dependencies are installed at build time, outside the bind-mounted /workspace.
 # Supply package.json and yarn.lock with `additional_contexts: {app-deps-src: <path>}`
 WORKDIR /opt/app
@@ -82,3 +53,4 @@ HEALTHCHECK \
 
 FROM yarn AS yarn-routed
 COPY --chmod=755 ./scripts/build-routed.sh /usr/local/bin/build.sh
+COPY --chmod=644 ./routes.mjs /usr/local/share/routes.mjs
