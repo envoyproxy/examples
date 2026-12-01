@@ -21,6 +21,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile-kafka
+      target: kafka-client
     restart: "no"
     deploy:
       replicas: 0
@@ -43,42 +44,38 @@ services:
     build:
       context: .
       dockerfile: Dockerfile-kafka
-    depends_on:
-      zookeeper:
-        condition: service_healthy
+      target: kafka-server
     environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181/cluster1
-      KAFKA_LISTENERS: PLAINTEXT://kafka-cluster1:9092
+      # Each cluster is one Kafka server, that is both its broker and its controller (KRaft).
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-cluster1:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://kafka-cluster1:9092,CONTROLLER://kafka-cluster1:9093
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-cluster1:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
     healthcheck: *kafka-healthcheck
 
   kafka-cluster2:
     build:
       context: .
       dockerfile: Dockerfile-kafka
-    depends_on:
-      zookeeper:
-        condition: service_healthy
+      target: kafka-server
     environment:
-      KAFKA_BROKER_ID: 2
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181/cluster2
-      KAFKA_LISTENERS: PLAINTEXT://kafka-cluster2:9092
+      # Each cluster is one Kafka server, that is both its broker and its controller (KRaft).
+      KAFKA_NODE_ID: 2
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 2@kafka-cluster2:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://kafka-cluster2:9092,CONTROLLER://kafka-cluster2:9093
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-cluster2:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
     healthcheck: *kafka-healthcheck
-
-  zookeeper:
-    build:
-      context: .
-      dockerfile: Dockerfile-zookeeper
-    healthcheck:
-      test: ["CMD", "sh", "-c", "echo ruok | nc 127.0.0.1 2181 || exit -1"]
-      interval: 5s
-      timeout: 60s
-      retries: 120
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-      KAFKA_OPTS: "-Dzookeeper.4lw.commands.whitelist=ruok"
