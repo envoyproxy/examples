@@ -10,5 +10,4 @@ services:
 
   service:
     build:
-      context: .
-      dockerfile: Dockerfile-nginx
+      context: ../shared/echo

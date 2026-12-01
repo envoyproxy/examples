@@ -34,7 +34,7 @@ Change to the ``local_ratelimit`` directory and bring up the docker composition.
     Name                        Command                          State   Ports
     -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     ratelimtit_envoy-stat_1     /docker-entrypoint.sh /usr ...   Up      0.0.0.0:10000->10000/tcp,:::10000->10000/tcp, 0.0.0.0:9901->9901/tcp,:::9901->9901/tcp, 0.0.0.0:9902->9902/tcp,:::9902->9902/tcp
-    ratelimtit_service_1        /docker-entrypoint.sh ngin ...   Up      80/tcp
+    ratelimtit_service_1        example-echo -c /etc/config ...  Up      8080/tcp
 
 Step 2: Test rate limiting of upstream service
 **********************************************
