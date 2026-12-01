@@ -54,7 +54,7 @@ RUN for sources in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/
     done \
     && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/80-snapshot
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gosu jq yq
+    && apt-get install -y --no-install-recommends jq yq
 # Dependencies are installed at build time, outside the bind-mounted /workspace.
 # Supply package.json and yarn.lock with `additional_contexts: {app-deps-src: <path>}`
 WORKDIR /opt/app

@@ -12,13 +12,13 @@ services:
          //:envoy
       cp -Lf bazel-bin/envoy /output/envoy
     environment:
-      BUILD_UID: ${UID:-1000}
+      USER_UID: ${UID:-1000}
       GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
-    entrypoint: /source/shared/build/build-entrypoint.sh
     working_dir: /source/filter-cc
     volumes:
     - ${ENVOY_EXAMPLES_CACHE_DIR:-${HOME}/.cache/envoy/examples}:/home/envoybuild/.cache
     - ..:/source
+    - ../shared/build/entrypoint-extra.sh:/entrypoint-extra.sh
     - ./bin:/output
 
   filter_test:
@@ -33,11 +33,11 @@ services:
          --repository_cache=/tmp/repository_cache --experimental_repository_cache_hardlinks \
          //:http_filter_integration_test
     environment:
-      BUILD_UID: ${UID:-1000}
+      USER_UID: ${UID:-1000}
       GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
-    entrypoint: /source/shared/build/build-entrypoint.sh
     working_dir: /source/filter-cc
     volumes:
     - ${ENVOY_EXAMPLES_CACHE_DIR:-${HOME}/.cache/envoy/examples}:/home/envoybuild/.cache
     - ..:/source
+    - ../shared/build/entrypoint-extra.sh:/entrypoint-extra.sh
     - ./bin:/output
