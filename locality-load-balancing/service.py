@@ -4,29 +4,16 @@ import os
 from aiohttp import web
 
 routes = web.RouteTableDef()
-ishealthy = True
+
+# The service is unhealthy while this file is there.
+UNHEALTHY_PATH = "/tmp/unhealthy"
 
 
 @routes.get("/")
 async def get(request):
-    if ishealthy:
-        return web.Response(text=f"Hello from {os.environ['HOST']}!\n")
-    else:
+    if os.path.exists(UNHEALTHY_PATH):
         raise web.HTTPServiceUnavailable(reason="Unhealthy")
-
-
-@routes.get("/healthy")
-async def healthy(request):
-    global ishealthy
-    ishealthy = True
-    return web.Response(text=f"[{os.environ['HOST']}] Set to healthy\n", status=201)
-
-
-@routes.get("/unhealthy")
-async def unhealthy(request):
-    global ishealthy
-    ishealthy = False
-    return web.Response(text=f"[{os.environ['HOST']}] Set to unhealthy\n", status=201)
+    return web.Response(text=f"Hello from {os.environ['HOST']}!\n")
 
 
 if __name__ == "__main__":

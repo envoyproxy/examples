@@ -8,7 +8,7 @@ export NAME=locality-load-balancing
 
 
 dump_clusters () {
-    "${DOCKER_COMPOSE[@]}" exec -T client-envoy curl -s "localhost:8001/clusters"
+    curl -s "http://localhost:${PORT_ADMIN}/clusters"
 }
 
 # Envoy checks a backend every 2s, or every 4s when there has been no traffic,
@@ -23,7 +23,7 @@ check_health() {
 }
 
 check_backend() {
-    output=$("${DOCKER_COMPOSE[@]}" exec -T client-envoy python3 client.py http://localhost:3000/ 100)
+    output=$(for _ in $(seq 100); do curl -s "http://localhost:${PORT_PROXY}"; done | sort | uniq -c)
     echo "$output"
     for expected in "$@"; do
         count=$(echo "$output" | grep -c "$expected" | xargs)
@@ -34,13 +34,14 @@ check_backend() {
     done
 }
 
+# A backend is named for its service and the index of its replica, eg `backend-local-1-2`.
 make_healthy() {
-    "${DOCKER_COMPOSE[@]}" exec -T client-envoy curl -s "${NAME}-${1}:8080/healthy"
+    "${DOCKER_COMPOSE[@]}" exec -T --index "${1##*-}" "${1%-*}" rm /tmp/unhealthy
     wait_for "$HEALTH_WAIT" check_health "${1}" healthy
 }
 
 make_unhealthy() {
-    "${DOCKER_COMPOSE[@]}" exec -T client-envoy curl -s "${NAME}-${1}:8080/unhealthy"
+    "${DOCKER_COMPOSE[@]}" exec -T --index "${1##*-}" "${1%-*}" touch /tmp/unhealthy
     wait_for "$HEALTH_WAIT" check_health "${1}" /failed_active_hc
 }
 
@@ -84,7 +85,7 @@ make_healthy backend-local-1-1
 make_healthy backend-local-2-1
 
 run_log "Scale backend-local-1 to 5 replicas."
-"${DOCKER_COMPOSE[@]}" -p "${NAME}" up --scale backend-local-1=5 -d --build
+compose_up --scale backend-local-1=5 -d --build
 wait_for "$HEALTH_WAIT" check_health backend-local-1-2 healthy
 wait_for "$HEALTH_WAIT" check_health backend-local-1-3 healthy
 wait_for "$HEALTH_WAIT" check_health backend-local-1-4 healthy
