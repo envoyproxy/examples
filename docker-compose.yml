@@ -32,6 +32,8 @@ services:
 
       chown envoybuild:envoybuild /home/envoybuild/.cache
       chown envoybuild:envoybuild /workspace/envoy
+      # This is only there already when `html` has been started, which mounts it.
+      mkdir -p /workspace/envoy/generated/docs
       chown envoybuild:envoybuild /workspace/envoy/generated
       chown envoybuild:envoybuild /workspace/envoy/generated/docs
       exec sudo -EH -u envoybuild "$@"

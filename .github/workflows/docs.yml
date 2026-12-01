@@ -61,7 +61,8 @@ jobs:
         export UID
         export GID=$(id -g)
 
-        docker compose run docs
+        # Without `html`, which serves the docs that are built, for when that is local.
+        docker compose run --no-deps docs
       working-directory: examples
       env:
         BUILDKIT_PROGRESS: quiet
