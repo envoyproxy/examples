@@ -55,7 +55,7 @@ EXAMPLE_TESTS = [
     # "fault-injection",
     "front-proxy",
     "golang-http",
-    # "golang-network",
+    "golang-network",
     "grpc-bridge",
     "gzip",
     "jaeger-tracing",
