@@ -1,16 +1,14 @@
 ARG ENVOY_VERSION=dev
-# The snapshot of the package archives that packages are installed from, as
-# `YYYYMMDDTHHMMSSZ`: any time that https://snapshot.ubuntu.com and
-# https://snapshot.debian.org have. To update it, set it to a later time.
-ARG APT_SNAPSHOT=20261113T000000Z
+
+
+# https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
+FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651ce6f852510875e2fc243b2e9ebc818cef012 AS healthcheck
 
 
 FROM envoyproxy/envoy:${ENVOY_VERSION} AS envoy
 
 
 FROM python:3.12.16-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS python-base
-RUN rm -f /etc/apt/apt.conf.d/docker-clean \
-    && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | tee /etc/apt/apt.conf.d/keep-cache
 ARG PYTHON_REQUIREMENTS_FILE=aiohttp/requirements.txt
 ADD "$PYTHON_REQUIREMENTS_FILE" /tmp/requirements.txt
 
@@ -26,40 +24,23 @@ CMD tail -f /dev/null
 
 FROM python-base AS aiohttp-service
 ARG SERVICE_PORT=8080
-ENV DEBIAN_FRONTEND=noninteractive \
-    SERVICE_PORT=$SERVICE_PORT
+ENV SERVICE_PORT=$SERVICE_PORT
 ADD "$PYTHON_REQUIREMENTS_FILE" /tmp/requirements.txt
-RUN { echo 'Acquire::Retries "5";'; \
-      echo 'Acquire::Retries::Delay::Maximum "30";'; \
-      echo 'Acquire::http::Timeout "60";'; \
-      echo 'Acquire::https::Timeout "60";'; } > /etc/apt/apt.conf.d/80-retries
-# Packages are installed from a snapshot of the archive, and not from its
-# mirrors: what is installed is then the same for every build, and a build does
-# not need the mirrors to be there.
-ARG APT_SNAPSHOT
-RUN for sources in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list; do \
-        if [ -e "$sources" ]; then \
-            sed -i -E \
-                -e "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://ports\.ubuntu\.com/ubuntu-ports/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://deb\.debian\.org/debian-security/?#http://snapshot.debian.org/archive/debian-security/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://deb\.debian\.org/debian/?#http://snapshot.debian.org/archive/debian/${APT_SNAPSHOT}/#g" \
-                "$sources"; \
-        fi; \
-    done \
-    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/80-snapshot
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    pip3 install --retries 5 --timeout 60 --require-hashes -qr /tmp/requirements.txt \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends netcat-traditional \
+RUN pip3 install --retries 5 --timeout 60 --require-hashes -qr /tmp/requirements.txt \
     && mkdir /code
+COPY --from=healthcheck /healthcheck /usr/local/bin/healthcheck
+COPY <<EOF /etc/healthcheck.yaml
+checks:
+  ready:
+    tcp:
+      port: ${SERVICE_PORT}
+EOF
 HEALTHCHECK \
     --interval=2s \
     --timeout=2s \
     --start-period=30s \
     --retries=5 \
-    CMD nc -zv localhost "$SERVICE_PORT"
+    CMD ["/usr/local/bin/healthcheck", "ready"]
 ENTRYPOINT ["python3", "/code/service.py"]
 
 

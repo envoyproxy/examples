@@ -36,7 +36,7 @@ services:
       target: golang-control-plane
     command: /usr/local/bin/example
     healthcheck:
-      test: nc -zv localhost 18000
+      test: ["CMD", "/usr/local/bin/healthcheck", "ready"]
       interval: 2s
       timeout: 2s
       start_period: 30s
