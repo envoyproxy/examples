@@ -186,15 +186,6 @@ RUN echo "4a7d17d4724ee890490bcd6cfdedb12a02316a3d33214348d30979abd201f1ca /usr/
          && rm /tmp/checksum
 
 
-FROM envoy-curl AS envoy-load-balancing
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    apt-get update -y \
-    && apt-get install --no-install-recommends -y python3
-COPY ./client.py /client.py
-EXPOSE 8001
-
-
 FROM envoy-base AS envoy-double-proxy-base
 COPY --chmod=777 ./certs/ca.crt /certs/cacert.pem
 

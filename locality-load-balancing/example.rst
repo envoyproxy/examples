@@ -46,6 +46,8 @@ To build this sandbox example and start the example services, run the following 
     # Start demo
     $ docker compose up --build -d
 
+The proxy of the client container is published on port ``3000``, and its admin interface on port ``8001``.
+
 The locality configuration is set in the client container via static Envoy configuration file.
 
 Please refer to the ``cluster`` section of the :download:`proxy configuration <_include/locality-load-balancing/envoy.yaml>` file.
@@ -61,36 +63,34 @@ In this scenario, each locality has 1 healthy replica running and all the reques
 .. code-block:: console
 
     # all requests to local-1
-    $ docker compose exec -T client-envoy python3 client.py http://localhost:3000/ 100
-    Hello from backend-local-1!: 100, 100.0%
-    Failed: 0
+    $ for i in $(seq 100); do curl -s localhost:3000; done | sort | uniq -c
+        100 Hello from backend-local-1!
+
+A backend fails the health check of Envoy while the file ``/tmp/unhealthy`` is in its container. Envoy checks the backends every few seconds, so allow a moment for a change to be seen.
 
 If locality ``local-1`` becomes unhealthy (i.e. fails the Envoy health check), the requests should be load balanced among the subsequent priority localities, which are ``local-2`` and ``remote-1``. They both have priority 1. We then send 100 requests to the backend cluster, and check the responders.
 
 .. code-block:: console
 
     # bring down local-1
-    $ docker compose exec -T client-envoy curl -s locality-load-balancing_backend-local-1_1:8080/unhealthy
-    [backend-local-1] Set to unhealthy
+    $ docker compose exec backend-local-1 touch /tmp/unhealthy
 
     # local-2 and remote-1 localities split the traffic 50:50
-    $ docker compose exec -T client-envoy python3 client.py http://localhost:3000/ 100
-    Hello from backend-remote-1!: 51, 51.0%
-    Hello from backend-local-2!: 49, 49.0%
-    Failed: 0
+    $ for i in $(seq 100); do curl -s localhost:3000; done | sort | uniq -c
+         49 Hello from backend-local-2!
+         51 Hello from backend-remote-1!
 
 Now if ``local-2`` becomes unhealthy also, priority ``1`` locality is only 50% healthy. Thus priority 2 locality starts to share the request load. Requests will be sent to both ``remote-1`` and ``remote-2``.
 
 .. code-block:: console
 
     # bring down local-2
-    $ docker compose exec -T client-envoy curl -s locality-load-balancing_backend-local-2_1:8080/unhealthy
+    $ docker compose exec backend-local-2 touch /tmp/unhealthy
 
-    # remote-1 locality receive 100% of the traffic
-    $ docker compose exec -T client-envoy python3 client.py http://localhost:3000/ 100
-    Hello from backend-remote-1!: actual weight 69.0%
-    Hello from backend-remote-2!: actual weight 31.0%
-    Failed: 0
+    # remote-1 and remote-2 localities share the traffic
+    $ for i in $(seq 100); do curl -s localhost:3000; done | sort | uniq -c
+         69 Hello from backend-remote-1!
+         31 Hello from backend-remote-2!
 
 
 Step 3: Recover servers
@@ -101,8 +101,8 @@ Before moving on, we need to server ``local-1`` and ``local-2`` first.
 .. code-block:: console
 
     # recover local-1 and local-2 after the demo
-    $ docker compose exec -T client-envoy curl -s locality-load-balancing_backend-local-1_1:8080/healthy
-    $ docker compose exec -T client-envoy curl -s locality-load-balancing_backend-local-2_1:8080/healthy
+    $ docker compose exec backend-local-1 rm /tmp/unhealthy
+    $ docker compose exec backend-local-2 rm /tmp/unhealthy
 
 
 Step 4: Scenario with multiple replicas in the highest priority locality
@@ -119,17 +119,17 @@ We are going to show the scenario that ``local-1`` is just partially healthy. So
 .. code-block:: console
 
     # bring down local-1 replicas
-    $ docker compose exec -T client-envoy curl -s locality-load-balancing_backend-local-1_2:8080/unhealthy
-    $ docker compose exec -T client-envoy curl -s locality-load-balancing_backend-local-1_3:8080/unhealthy
-    $ docker compose exec -T client-envoy curl -s locality-load-balancing_backend-local-1_4:8080/unhealthy
-    $ docker compose exec -T client-envoy curl -s locality-load-balancing_backend-local-1_5:8080/unhealthy
+    $ docker compose exec --index 2 backend-local-1 touch /tmp/unhealthy
+    $ docker compose exec --index 3 backend-local-1 touch /tmp/unhealthy
+    $ docker compose exec --index 4 backend-local-1 touch /tmp/unhealthy
+    $ docker compose exec --index 5 backend-local-1 touch /tmp/unhealthy
 
 Then we check the endpoints again:
 
 .. code-block:: console
 
     # check healthiness
-    $ docker compose exec -T client-envoy curl -s localhost:8001/clusters | grep health_flags
+    $ curl -s localhost:8001/clusters | grep health_flags
 
     backend::172.28.0.4:8080::health_flags::/failed_active_hc
     backend::172.28.0.2:8080::health_flags::/failed_active_hc
@@ -146,12 +146,10 @@ Now we send the 100 requests again.
 .. code-block:: console
 
     # watch traffic change
-    $ docker compose exec -T client-envoy python3 client.py http://localhost:3000/ 100
-
-    Hello from backend-remote-1!: actual weight 37.0%
-    Hello from backend-local-2!: actual weight 36.0%
-    Hello from backend-local-1!: actual weight 27.0%
-    Failed: 0
+    $ for i in $(seq 100); do curl -s localhost:3000; done | sort | uniq -c
+         27 Hello from backend-local-1!
+         36 Hello from backend-local-2!
+         37 Hello from backend-remote-1!
 
 As ``local-1`` does not have enough healthy workloads, requests are partially shared by secondary localities.
 
@@ -159,10 +157,8 @@ If we bring down all the servers in priority ``1`` locality, it will make priori
 
 .. code-block:: console
 
-    $ docker compose exec -T client-envoy curl -s locality-load-balancing_backend-local-2_1:8080/unhealthy
-    $ docker compose exec -T client-envoy curl -s locality-load-balancing_backend-remote-1_1:8080/unhealthy
-    $ docker compose exec -T client-envoy python3 client.py http://localhost:3000/ 100
-
-    Hello from backend-remote-2!: actual weight 77.0%
-    Hello from backend-local-1!: actual weight 23.0%
-    Failed: 0
+    $ docker compose exec backend-local-2 touch /tmp/unhealthy
+    $ docker compose exec backend-remote-1 touch /tmp/unhealthy
+    $ for i in $(seq 100); do curl -s localhost:3000; done | sort | uniq -c
+         23 Hello from backend-local-1!
+         77 Hello from backend-remote-2!
