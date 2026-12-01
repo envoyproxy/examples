@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: ../shared/envoy/Dockerfile
       target: envoy-fault-injection
+    ports:
+    - "${PORT_PROXY:-9211}:9211"
     volumes:
     - ./runtime:/srv/runtime
 

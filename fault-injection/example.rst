@@ -42,11 +42,11 @@ Terminal 2
 
   $ pwd
   examples/fault-injection
-  $ docker compose exec envoy bash
   $ bash send_request.sh
 
 The script above (:download:`send_request.sh <_include/fault-injection/send_request.sh>`) sends a continuous stream
-of HTTP requests to Envoy, which in turn forwards the requests to the backend container.
+of HTTP requests to Envoy, on the port that is published (``9211``), which in turn forwards the requests to the
+backend container.
 
 Fault injection is configured in Envoy but turned off (i.e. affects 0% of requests).
 
@@ -110,7 +110,7 @@ Terminal 3
 
 .. code-block:: console
 
-  $ tree /srv/runtime
+  $ ls -R /srv/runtime
 
 .. seealso::
 
