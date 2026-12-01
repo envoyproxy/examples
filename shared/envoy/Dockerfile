@@ -3,6 +3,10 @@ ARG ENVOY_IMAGE=envoyproxy/envoy
 ARG ENVOY_VERSION=dev
 # The kind of image, eg `contrib`
 ARG ENVOY_VARIANT=
+# The snapshot of the package archives that packages are installed from, as
+# `YYYYMMDDTHHMMSSZ`: any time that https://snapshot.ubuntu.com and
+# https://snapshot.debian.org have. To update it, set it to a later time.
+ARG APT_SNAPSHOT=20261113T000000Z
 
 
 # https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
@@ -68,14 +72,29 @@ CMD ["/bin/sh", "-c", "exec /usr/local/bin/envoy -c /etc/envoy.yaml --config-yam
 
 
 # The same, with `curl`, for the examples that make requests from the
-# container. It is installed when the image is built, which needs the package
-# mirrors to be there, so this is only for the examples that need it.
+# container. It is installed when the image is built, so this is only for the
+# examples that need it.
 FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT:+${ENVOY_VARIANT}-}${ENVOY_VERSION} AS envoy-curl
 ENV DEBIAN_FRONTEND=noninteractive
 RUN { echo 'Acquire::Retries "5";'; \
       echo 'Acquire::Retries::Delay::Maximum "30";'; \
       echo 'Acquire::http::Timeout "60";'; \
       echo 'Acquire::https::Timeout "60";'; } > /etc/apt/apt.conf.d/80-retries
+# Packages are installed from a snapshot of the archive, and not from its
+# mirrors: what is installed is then the same for every build, and a build does
+# not need the mirrors to be there.
+ARG APT_SNAPSHOT
+RUN for sources in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list; do \
+        if [ -e "$sources" ]; then \
+            sed -i -E \
+                -e "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
+                -e "s#https?://ports\.ubuntu\.com/ubuntu-ports/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
+                -e "s#https?://deb\.debian\.org/debian-security/?#http://snapshot.debian.org/archive/debian-security/${APT_SNAPSHOT}/#g" \
+                -e "s#https?://deb\.debian\.org/debian/?#http://snapshot.debian.org/archive/debian/${APT_SNAPSHOT}/#g" \
+                "$sources"; \
+        fi; \
+    done \
+    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/80-snapshot
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
