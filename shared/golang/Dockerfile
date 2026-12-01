@@ -1,12 +1,8 @@
-# The snapshot of the package archives that packages are installed from, as
-# `YYYYMMDDTHHMMSSZ`: any time that https://snapshot.ubuntu.com and
-# https://snapshot.debian.org have. To update it, set it to a later time.
-ARG APT_SNAPSHOT=20261113T000000Z
+# https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
+FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651ce6f852510875e2fc243b2e9ebc818cef012 AS healthcheck
 
 
 FROM debian:bookworm-slim@sha256:b1211f6d19afd012477bd34fdcabb6b663d680e0f4b0537da6e6b0fd057a3ec3 AS os-base
-RUN rm -f /etc/apt/apt.conf.d/docker-clean \
-    && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | tee /etc/apt/apt.conf.d/keep-cache
 
 
 FROM golang:1.27-bookworm@sha256:69a7b9788769bec032d238959b61854e9ae87f57be9029ec04e9885fabf99195 AS golang-base
@@ -22,30 +18,14 @@ WORKDIR /go/go-control-plane
 
 
 FROM os-base AS golang-control-plane
-ENV DEBIAN_FRONTEND=noninteractive
-RUN { echo 'Acquire::Retries "5";'; \
-      echo 'Acquire::Retries::Delay::Maximum "30";'; \
-      echo 'Acquire::http::Timeout "60";'; \
-      echo 'Acquire::https::Timeout "60";'; } > /etc/apt/apt.conf.d/80-retries
-# Packages are installed from a snapshot of the archive, and not from its
-# mirrors: what is installed is then the same for every build, and a build does
-# not need the mirrors to be there.
-ARG APT_SNAPSHOT
-RUN for sources in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list; do \
-        if [ -e "$sources" ]; then \
-            sed -i -E \
-                -e "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://ports\.ubuntu\.com/ubuntu-ports/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://deb\.debian\.org/debian-security/?#http://snapshot.debian.org/archive/debian-security/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://deb\.debian\.org/debian/?#http://snapshot.debian.org/archive/debian/${APT_SNAPSHOT}/#g" \
-                "$sources"; \
-        fi; \
-    done \
-    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/80-snapshot
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    apt-get update \
-    && apt-get install --no-install-recommends -y netcat-traditional
+# The control plane listens for Envoy on this port.
+COPY --from=healthcheck /healthcheck /usr/local/bin/healthcheck
+COPY <<EOF /etc/healthcheck.yaml
+checks:
+  ready:
+    tcp:
+      port: 18000
+EOF
 COPY --from=golang-control-plane-builder /go/go-control-plane/bin/example /usr/local/bin/example
 
 
