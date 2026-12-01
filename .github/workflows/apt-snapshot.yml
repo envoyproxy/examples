@@ -1,0 +1,78 @@
+name: APT snapshot
+
+# The images of the examples install packages from a snapshot of the package
+# archives (`APT_SNAPSHOT` in their Dockerfiles), so that a build does not need
+# the mirrors, and installs the same packages every time. Nothing else moves
+# it on, so this opens a pull request that sets it to today, the CI of which
+# builds and runs the examples with it.
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+  - cron: "0 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: Snapshot (YYYYMMDDTHHMMSSZ), the start of today if it is not set
+        type: string
+        default: ""
+      dry-run:
+        description: Dry run (no PR created)
+        type: boolean
+        default: false
+
+env:
+  _TS_0: &ts-appauth envoyproxy/toolshed/actions/appauth@e8ab1b7c39d474eadc1b9340055df55407d2c77e  # actions-v0.4.33
+  _TS_1: &ts-checkout envoyproxy/toolshed/actions/github/checkout@e8ab1b7c39d474eadc1b9340055df55407d2c77e  # actions-v0.4.33
+  _TS_2: &ts-pr envoyproxy/toolshed/actions/github/pr@e8ab1b7c39d474eadc1b9340055df55407d2c77e  # actions-v0.4.33
+
+jobs:
+  update:
+    # The schedule is not for forks.
+    if: github.repository == 'envoyproxy/examples'
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Appauth
+      id: appauth
+      if: ${{ ! inputs.dry-run }}
+      uses: *ts-appauth
+      with:
+        app_id: ${{ secrets.ENVOY_CI_PUBLISH_APP_ID }}
+        key: ${{ secrets.ENVOY_CI_PUBLISH_APP_KEY }}
+    - name: Checkout
+      uses: *ts-checkout
+      with:
+        branch: main
+        committer-name: publish-envoy[bot]
+        committer-email: 140627008+publish-envoy[bot]@users.noreply.github.com
+        token: ${{ steps.appauth.outputs.token || github.token }}
+    - name: Update the snapshot
+      id: commit
+      env:
+        SNAPSHOT: ${{ inputs.snapshot }}
+      run: |
+        tools/apt_snapshot.sh ${SNAPSHOT:+"$SNAPSHOT"}
+        if git diff --quiet; then
+            echo "The snapshot is not changed"
+            exit 0
+        fi
+        SNAPSHOT="$(git grep -h '^ARG APT_SNAPSHOT=' -- '*Dockerfile*' | sort -u | cut -d= -f2)"
+        git commit --all --signoff -m "deps: Bump the APT snapshot -> ${SNAPSHOT}"
+        git show --stat
+        echo "snapshot=$SNAPSHOT" >> "$GITHUB_OUTPUT"
+    - name: Create PR
+      if: steps.commit.outputs.snapshot != ''
+      uses: *ts-pr
+      with:
+        base: main
+        branch: deps/apt-snapshot/${{ steps.commit.outputs.snapshot }}
+        commit: false
+        title: "deps: Bump the APT snapshot -> ${{ steps.commit.outputs.snapshot }}"
+        body: |
+          Sets the snapshot of the package archives that the images of the examples install packages from (`APT_SNAPSHOT`).
+
+          Created by publish-envoy[bot].
+        dry-run: ${{ inputs.dry-run || false }}
+        GITHUB_TOKEN: ${{ steps.appauth.outputs.token || github.token }}
