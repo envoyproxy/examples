@@ -2,7 +2,7 @@
 
 export NAME=kafka-mesh
 
-UPARGS="proxy kafka-cluster1 kafka-cluster2 zookeeper"
+UPARGS="proxy kafka-cluster1 kafka-cluster2"
 
 # shellcheck source=verify-common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../verify-common.sh"
@@ -14,10 +14,10 @@ kafka_client () {
 run_log "Produce message to topic 'apples' (routes to cluster1)"
 # Envoy and the brokers are healthy by now, but the topic is only created by
 # this first produce, which may not succeed while it is.
-wait_for 30 kafka_client /bin/bash -c "echo 'hello from apples' | kafka-console-producer --sync --request-required-acks 1 --producer-property enable.idempotence=false --broker-list proxy:10000 --topic apples"
+wait_for 30 kafka_client /bin/bash -c "echo 'hello from apples' | kafka-console-producer --sync --request-required-acks 1 --producer-property enable.idempotence=false --bootstrap-server proxy:10000 --topic apples"
 
 run_log "Produce message to topic 'bananas' (routes to cluster2)"
-kafka_client /bin/bash -c "echo 'hello from bananas' | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --broker-list proxy:10000 --topic bananas"
+kafka_client /bin/bash -c "echo 'hello from bananas' | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --bootstrap-server proxy:10000 --topic bananas"
 
 run_log "Verify message landed in cluster1 (consume directly from cluster1)"
 kafka_client kafka-console-consumer --bootstrap-server kafka-cluster1:9092 --topic apples --from-beginning --max-messages 1 | grep "hello from apples"
@@ -42,7 +42,7 @@ run_log "Test high-volume producing with batched records"
 kafka_client /bin/bash -c " \
     for i in {1..20}; do \
         echo \"apricot message \$i\"; \
-    done | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --broker-list proxy:10000 --topic apricots"
+    done | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --bootstrap-server proxy:10000 --topic apricots"
 
 run_log "Verify all 20 messages arrived at cluster1"
 # Consume all messages and count them
@@ -76,7 +76,7 @@ run_log "Test high-volume producing to second cluster with batched records"
 kafka_client /bin/bash -c " \
     for i in {1..20}; do \
         echo \"blueberry message \$i\"; \
-    done | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --broker-list proxy:10000 --topic blueberries"
+    done | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --bootstrap-server proxy:10000 --topic blueberries"
 
 run_log "Verify all 20 messages arrived at cluster2"
 # Consume all messages and count them

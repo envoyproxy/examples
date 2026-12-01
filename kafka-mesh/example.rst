@@ -46,7 +46,6 @@ up Envoy, two independent Kafka clusters, and a shared Zookeeper instance.
    kafka-mesh_proxy_1          Up             10000/tcp, 0.0.0.0:8001->8001/tcp
    kafka-mesh_kafka-cluster1_1 Up             9092/tcp
    kafka-mesh_kafka-cluster2_1 Up             9092/tcp
-   kafka-mesh_zookeeper_1      Up (healthy)   2181/tcp
 
 
 Step 2: Produce a message to the ``apples`` topic
@@ -58,7 +57,7 @@ this to **cluster1**.
 .. code-block:: console
 
    $ docker compose run --rm kafka-client \
-       /bin/bash -c "echo 'hello from apples' | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --broker-list proxy:10000 --topic apples"
+       /bin/bash -c "echo 'hello from apples' | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --bootstrap-server proxy:10000 --topic apples"
 
 
 Step 3: Produce a message to the ``bananas`` topic
@@ -70,7 +69,7 @@ this to **cluster2**.
 .. code-block:: console
 
    $ docker compose run --rm kafka-client \
-       /bin/bash -c "echo 'hello from bananas' | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --broker-list proxy:10000 --topic bananas"
+       /bin/bash -c "echo 'hello from bananas' | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --bootstrap-server proxy:10000 --topic bananas"
 
 
 Step 4: Verify the message landed in cluster1
@@ -162,7 +161,7 @@ these into fewer requests:
    $ docker compose run --rm kafka-client /bin/bash -c " \
        for i in {1..20}; do \
            echo \"apricot message \$i\"; \
-       done | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --broker-list proxy:10000 --topic apricots"
+       done | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --bootstrap-server proxy:10000 --topic apricots"
 
 Now verify that all 20 messages arrived at ``cluster1`` by consuming directly
 from the upstream:
@@ -187,7 +186,7 @@ upstream clusters:
    $ docker compose run --rm kafka-client /bin/bash -c " \
        for i in {1..20}; do \
            echo \"blueberry message \$i\"; \
-       done | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --broker-list proxy:10000 --topic blueberries"
+       done | kafka-console-producer --request-required-acks 1 --producer-property enable.idempotence=false --bootstrap-server proxy:10000 --topic blueberries"
 
 Verify that all 20 messages arrived at cluster2:
 
