@@ -1,4 +1,5 @@
 #!/bin/bash -e
+# (Not to be merged: a change to this file so that every example is run, to time the build cache.)
 
 # Compose files publish host ports as "${PORT_<ROLE>:-<default>}:<container>".
 # Unless already set, every PORT_<ROLE> is set to 0 before `up` so Docker binds a free
