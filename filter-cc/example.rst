@@ -73,7 +73,7 @@ backend which echos back our request:
 
     NAME                       COMMAND                  SERVICE       STATUS    PORTS
     filter-cc-proxy-1          "/usr/local/bin/envo…"   proxy         running   0.0.0.0:8000->8000/tcp
-    filter-cc-web_service-1    "/bin/echo-server"       web_service   running   8080/tcp
+    filter-cc-web_service-1    "example-echo -c /et…"   web_service   running   8080/tcp
 
 Step 3: Check the filter has added its header
 *********************************************
@@ -95,7 +95,7 @@ should be visible in the response body:
 .. code-block:: console
 
    $ curl -s http://localhost:8000 | grep "sample-filter"
-   Via: sample-filter
+       "via": "sample-filter"
 
 Step 4: Run the integration test
 ********************************
