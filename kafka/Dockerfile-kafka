@@ -1,9 +1,9 @@
 # The version of Kafka is that of the protocol that the Kafka filters of Envoy
 # are built for.
-FROM apache/kafka-native:3.9.2@sha256:e2cca52d8902258298b56797b86ebef8ab047415cc305a011ccdc6113d2228e8 AS kafka-server
+FROM apache/kafka-native:4.3.1@sha256:2885898ba17065023f1bd605f3a81efcfa986014f062b73b91ef5462485f9060 AS kafka-server
 
 
-FROM apache/kafka:3.9.2@sha256:05b4616e0702ef2729327705d54ad6b50ea70b271c4b730fabd2320789fb7b02 AS kafka-client
+FROM apache/kafka:4.3.1@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837 AS kafka-client
 # The tools of Kafka, by their names without `.sh`: `kafka-topics` and so on.
 USER root
 RUN for tool in /opt/kafka/bin/kafka-*.sh; do \
