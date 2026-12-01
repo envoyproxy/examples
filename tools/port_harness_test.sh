@@ -131,3 +131,17 @@ for bad in '"80:80"' '"127.0.0.1:80:80/tcp"' '"80"' '{"published":80,"target":80
         fail "lint accepted $bad"
     fi
 done
+
+# `retry` runs a command again until it passes, and records how many attempts it took.
+export WAIT_FOR_LOG="$work/wait_for.tsv" RETRY_DELAY=0
+attempts=0
+passes_second_time () {
+    ((++attempts))
+    ((attempts >= 2))
+}
+retry 3 passes_second_time 2> /dev/null || fail "retry did not pass a command that passes when it is run again"
+[[ "$attempts" == 2 ]] || fail "retry ran the command ${attempts} times, and not 2"
+if retry 2 false 2> /dev/null; then fail "retry passed a command that always fails"; fi
+# The attempts, the limit and the result: the seconds that it took are not the same every time.
+[[ "$(cut -f3,5,6 "$WAIT_FOR_LOG" | tr '\t\n' ' ;')" == "2 3 ok;2 2 fail;" ]] \
+    || fail "retry was not recorded: $(cat "$WAIT_FOR_LOG")"

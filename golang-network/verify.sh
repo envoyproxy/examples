@@ -8,7 +8,7 @@ export MANUAL=true
 . "$(dirname "${BASH_SOURCE[0]}")/../verify-common.sh"
 
 run_log "Compile the go plugin library"
-"${DOCKER_COMPOSE[@]}" -f docker-compose-go.yaml up --quiet-pull --remove-orphans go_plugin_compile
+retry 3 "${DOCKER_COMPOSE[@]}" -f docker-compose-go.yaml up --quiet-pull --remove-orphans go_plugin_compile
 
 run_log "Start all of our containers"
 bring_up_example

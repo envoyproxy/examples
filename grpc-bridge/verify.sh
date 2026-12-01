@@ -9,7 +9,7 @@ export MANUAL=true
 
 
 run_log "Generate protocol stubs"
-"${DOCKER_COMPOSE[@]}" -f docker-compose-protos.yaml up --quiet-pull --build
+retry 3 "${DOCKER_COMPOSE[@]}" -f docker-compose-protos.yaml up --quiet-pull --build
 
 ls client/kv/kv_pb2.py
 ls server/kv/kv.pb.go
