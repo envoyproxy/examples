@@ -20,4 +20,6 @@ if [[ ! -e node_modules && -d /opt/app/node_modules ]]; then
 fi
 mkdir -p ./dist
 chown -R "$USER_NAME" ./dist
-exec /usr/sbin/gosu "${USER_NAME}" "$@"
+# Run the command as the user, in place of this script. `setpriv` is part of the
+# image (util-linux).
+exec setpriv --reuid="${USER_NAME}" --regid="$(id -g "${USER_NAME}")" --init-groups -- "$@"

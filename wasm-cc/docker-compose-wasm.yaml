@@ -13,13 +13,13 @@ services:
          //:envoy_filter_http_wasm_updated_example.wasm
       cp -af bazel-bin/*updated*.wasm /output
     environment:
-      BUILD_UID: ${UID:-1000}
+      USER_UID: ${UID:-1000}
       GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
-    entrypoint: /source/shared/build/build-entrypoint.sh
     working_dir: /source/wasm-cc
     volumes:
     - ${ENVOY_EXAMPLES_CACHE_DIR:-${HOME}/.cache/envoy/examples}:/home/envoybuild/.cache
     - ..:/source
+    - ../shared/build/entrypoint-extra.sh:/entrypoint-extra.sh
     - ./lib:/output
 
   wasm_compile:
@@ -34,7 +34,6 @@ services:
           //:envoy_filter_http_wasm_example.wasm
       cp -af bazel-bin/*.wasm /output
     environment:
-      BUILD_UID: ${UID:-1000}
       GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
     user: envoybuild
     working_dir: /source

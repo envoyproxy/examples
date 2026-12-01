@@ -18,7 +18,6 @@ services:
         --override_repository=envoy-example-filter-cc+=../../examples/filter-cc
         --override_repository=envoy-example-wasm-cc+=../../examples/wasm-cc
         --override_repository=envoy-examples+=../../examples
-      BUILD_UID: "${UID:-1000}"
       USER_UID: "${UID:-1000}"
       GROUP_UID: "${GID:-1000}"
       GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
@@ -62,7 +61,6 @@ services:
     working_dir: /workspace/examples
     environment:
       BAZEL_BUILD_EXTRA_OPTIONS: "${BAZEL_BUILD_EXTRA_OPTIONS:-}"
-      BUILD_UID: "${UID:-1000}"
       USER_UID: "${UID:-1000}"
       GROUP_UID: "${UID:-1000}"
       GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
