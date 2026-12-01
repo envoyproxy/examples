@@ -1,3 +1,5 @@
 .idea
 server/kv/kv.pb.go
+server/kv/kv_grpc.pb.go
 client/kv/kv_pb2.py
+client/kv/kv_pb2_grpc.py
