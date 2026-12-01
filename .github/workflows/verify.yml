@@ -17,12 +17,14 @@ concurrency:
 jobs:
   examples:
     permissions:
+      actions: read
       contents: read
       packages: read
     uses: ./.github/workflows/_verify_examples.yml
   # The examples are also run with the last release of Envoy
   examples-release:
     permissions:
+      actions: read
       contents: read
       packages: read
     uses: ./.github/workflows/_verify_examples.yml

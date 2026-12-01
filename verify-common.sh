@@ -26,6 +26,35 @@ UPARGS="${UPARGS:-}"
 # The version of Envoy to run the example with, if not its default, eg `dev`
 # or `v1.40.2`
 ENVOY_VERSION="${ENVOY_VERSION:-}"
+# The build cache of the images of an example can be read from, and written to,
+# a cache that is kept between runs.
+#
+# - `EXAMPLES_BUILD_CACHE_FROM`, `EXAMPLES_BUILD_CACHE_TO`: where to read it
+#   from, and where to write it to. `gha`, for the cache of GitHub Actions, or a
+#   repository of a registry, eg `ghcr.io/envoyproxy/examples-build-cache`.
+# - `EXAMPLES_BUILD_CACHE_EXAMPLES`: the names of the examples to do so for.
+#   The others are built without it.
+# - `EXAMPLES_BUILD_CACHE_ENVOY`: set this for the images that are Envoy and its
+#   config to be built with it too. They are not otherwise: there is nothing in
+#   them that takes long to build, and where Envoy is not the same from one run
+#   to the next, as where it is built, they would be written again by each.
+#
+# `EXAMPLES_BUILD_CACHE_ENV` is a file that sets these, and what BuildKit needs
+# to use the cache (for `gha`: `ACTIONS_RUNTIME_TOKEN`, `ACTIONS_RESULTS_URL`).
+# It is a file so that what it sets is not of the environment of the test: a
+# token is not the same for every run, and the result of an example is not
+# cached for one.
+EXAMPLES_BUILD_CACHE_ENV="${EXAMPLES_BUILD_CACHE_ENV:-}"
+if [[ -n "$EXAMPLES_BUILD_CACHE_ENV" && -r "$EXAMPLES_BUILD_CACHE_ENV" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    . "$EXAMPLES_BUILD_CACHE_ENV"
+    set +a
+fi
+EXAMPLES_BUILD_CACHE_FROM="${EXAMPLES_BUILD_CACHE_FROM:-}"
+EXAMPLES_BUILD_CACHE_TO="${EXAMPLES_BUILD_CACHE_TO:-}"
+EXAMPLES_BUILD_CACHE_EXAMPLES="${EXAMPLES_BUILD_CACHE_EXAMPLES:-}"
+EXAMPLES_BUILD_CACHE_ENVOY="${EXAMPLES_BUILD_CACHE_ENVOY:-}"
 ENVOY_VERSION_OVERRIDE=docker-compose.override.yaml
 ENVOY_VERSION_OVERRIDE_MARK="# Written by verify-common.sh for ENVOY_VERSION"
 # Set this for an example with a service that cannot be healthy when it starts.
@@ -259,24 +288,54 @@ _is_envoy_version_override () {
 }
 
 override_envoy_version () {
-    local override
+    local cache_from="$EXAMPLES_BUILD_CACHE_FROM" cache_to="$EXAMPLES_BUILD_CACHE_TO" override
+    if [[ " ${EXAMPLES_BUILD_CACHE_EXAMPLES} " != *" ${NAME} "* ]]; then
+        cache_from=""
+        cache_to=""
+    fi
     # One that was left by a run that was stopped before it could clean up
     if _is_envoy_version_override; then
         rm -f "$ENVOY_VERSION_OVERRIDE"
     fi
-    [[ -n "$ENVOY_VERSION" ]] || return 0
+    [[ -n "${ENVOY_VERSION}${cache_from}${cache_to}" ]] || return 0
     if [[ -e "$ENVOY_VERSION_OVERRIDE" ]]; then
         echo "ERROR: ${ENVOY_VERSION_OVERRIDE} exists, and would be replaced to set ENVOY_VERSION" >&2
         return 1
     fi
+    # Each image has a build cache of its own: a scope of the cache of GitHub
+    # Actions, or a tag of the repository. It is never what fails a build.
     override=$(
         "${DOCKER_COMPOSE[@]}" config --no-interpolate --format json \
-            | jq --arg version "$ENVOY_VERSION" '
+            | jq --arg version "$ENVOY_VERSION" \
+                 --arg name "$NAME" \
+                 --arg cache_from "$cache_from" \
+                 --arg cache_to "$cache_to" \
+                 --arg cache_envoy "$EXAMPLES_BUILD_CACHE_ENVOY" '
+                # An image that is Envoy and its config is only built with the cache
+                # if that is asked for.
+                def envoy:
+                    $cache_envoy == ""
+                    and ((.value.build.dockerfile // "") | endswith("shared/envoy/Dockerfile"));
+                # The images are not the same for each version of Envoy that the
+                # examples are run with, so each has its own.
+                def id($service):
+                    "\(if $version != "" then "\($version)-" else "" end)\($name)-\($service)";
+                def cache($where; $service):
+                    if $where == "gha" then "type=gha,scope=\(id($service))"
+                    else "type=registry,ref=\($where):\(id($service))" end;
                 {services: (
                     .services
                     | with_entries(
                         select(.value.build)
-                        | .value = {build: {args: {ENVOY_VERSION: $version}}}))}') || return 1
+                        | .key as $service
+                        | .value = {build: (
+                            (if $version != "" then {args: {ENVOY_VERSION: $version}} else {} end)
+                            + (if $cache_from != "" and (envoy | not) then
+                                 {cache_from: [cache($cache_from; $service)]}
+                               else {} end)
+                            + (if $cache_to != "" and (envoy | not) then
+                                 {cache_to: ["\(cache($cache_to; $service)),mode=max,ignore-error=true"]}
+                               else {} end))}))}') || return 1
     printf '%s\n%s\n' "$ENVOY_VERSION_OVERRIDE_MARK" "$override" > "$ENVOY_VERSION_OVERRIDE"
 }
 

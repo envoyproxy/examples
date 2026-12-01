@@ -145,3 +145,37 @@ if retry 2 false 2> /dev/null; then fail "retry passed a command that always fai
 # The attempts, the limit and the result: the seconds that it took are not the same every time.
 [[ "$(cut -f3,5,6 "$WAIT_FOR_LOG" | tr '\t\n' ' ;')" == "2 3 ok;2 2 fail;" ]] \
     || fail "retry was not recorded: $(cat "$WAIT_FOR_LOG")"
+
+
+# The build cache is only set for the examples that are named, and from a file.
+(
+    cd "$work"
+    # shellcheck disable=SC2317
+    compose () {
+        echo '{"services":{"proxy":{"build":{"context":"."}},"envoy":{"build":{"context":".","dockerfile":"../shared/envoy/Dockerfile"}},"other":{"image":"x"}}}'
+    }
+    cat > build-cache.env <<'ENV'
+EXAMPLES_BUILD_CACHE_FROM=gha
+EXAMPLES_BUILD_CACHE_TO=gha
+EXAMPLES_BUILD_CACHE_EXAMPLES="another fixture"
+ENV
+    set -a
+    # shellcheck disable=SC1091
+    . ./build-cache.env
+    set +a
+    override_envoy_version
+    # The image that is Envoy and its config is built without it
+    expected='{"services":{"envoy":{"build":{}},"proxy":{"build":{"cache_from":["type=gha,scope=fixture-proxy"],"cache_to":["type=gha,scope=fixture-proxy,mode=max,ignore-error=true"]}}}}'
+    [[ "$(tail -n +2 "$ENVOY_VERSION_OVERRIDE" | jq -cS .)" == "$expected" ]] \
+        || fail "build cache override: $(cat "$ENVOY_VERSION_OVERRIDE")"
+    rm -f "$ENVOY_VERSION_OVERRIDE"
+    # ... unless that is asked for. Each version of Envoy has its own.
+    EXAMPLES_BUILD_CACHE_ENVOY=true EXAMPLES_BUILD_CACHE_TO="" ENVOY_VERSION=v1 override_envoy_version
+    expected='{"services":{"envoy":{"build":{"args":{"ENVOY_VERSION":"v1"},"cache_from":["type=gha,scope=v1-fixture-envoy"]}},"proxy":{"build":{"args":{"ENVOY_VERSION":"v1"},"cache_from":["type=gha,scope=v1-fixture-proxy"]}}}}'
+    [[ "$(tail -n +2 "$ENVOY_VERSION_OVERRIDE" | jq -cS .)" == "$expected" ]] \
+        || fail "build cache override with Envoy: $(cat "$ENVOY_VERSION_OVERRIDE")"
+    rm -f "$ENVOY_VERSION_OVERRIDE"
+    EXAMPLES_BUILD_CACHE_EXAMPLES="another"
+    override_envoy_version
+    [[ ! -e "$ENVOY_VERSION_OVERRIDE" ]] || fail "build cache set for an example that is not named"
+)

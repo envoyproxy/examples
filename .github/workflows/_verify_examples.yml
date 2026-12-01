@@ -45,9 +45,15 @@ env:
 jobs:
   examples:
     permissions:
+      # To see that the build cache was written
+      actions: read
       contents: read
       packages: read
     runs-on: ubuntu-24.04
+    env:
+      # The examples with the images that take longest to build, which are built with a
+      # build cache
+      BUILD_CACHE_EXAMPLES: dynamic-mod-rust single-page-app dynamic-config-cp ext_authz grpc-bridge
     steps:
     - uses: *ts-bind-mounts
       with:
@@ -98,13 +104,90 @@ jobs:
         common --config=bes
         EOF
         cat repo.bazelrc
+    # The images that take longest to build are built with a build cache that is kept in the
+    # cache of GitHub Actions (see `EXAMPLES_BUILD_CACHE_*`, in `verify-common.sh`).
+    #
+    # It is read by every run, and only written when what it is made from has changed: the
+    # marker is a cache of nothing, with a key of that, which is saved when it has been written.
+    # So a run that changes none of it uploads nothing. Each version of Envoy that the examples
+    # are run with has its own.
+    - name: Build cache (credentials)
+      if: ${{ ! inputs.stress }}
+      uses: actions/github-script@v9
+      with:
+        script: |
+          for (const name of ['ACTIONS_RUNTIME_TOKEN', 'ACTIONS_RESULTS_URL', 'ACTIONS_CACHE_URL', 'ACTIONS_CACHE_SERVICE_V2']) {
+            core.exportVariable(name, process.env[name] || '')
+          }
+    - name: Build cache (is it written?)
+      id: build-cache
+      if: ${{ ! inputs.stress }}
+      uses: actions/cache/restore@v6
+      with:
+        path: build-cache-marker
+        lookup-only: true
+        key: >-
+          ${{ runner.os }}-build-cache-${{ inputs.envoy-version || 'dev' }}-${{
+          hashFiles(
+          'examples/**/Dockerfile*',
+          'examples/**/Cargo.lock',
+          'examples/**/yarn.lock',
+          'examples/**/go.sum',
+          'examples/**/requirements.txt') }}
+    - name: Build cache (configure)
+      id: build-cache-config
+      if: ${{ ! inputs.stress }}
+      run: |
+        # It is written if what it is made from has changed, or if it is not there: a cache
+        # that is not used for a week is removed.
+        BUILD_CACHE_WRITE=false
+        if [[ "$BUILD_CACHE_WRITABLE" == "true" ]]; then
+            # shellcheck disable=SC2086
+            missing=$(examples/tools/build_cache_written.sh "$GITHUB_REPOSITORY" "$GITHUB_REF" $BUILD_CACHE_EXAMPLES) || :
+            if [[ "$BUILD_CACHE_MARKER" != "true" || -n "$missing" ]]; then
+                BUILD_CACHE_WRITE=true
+            fi
+        fi
+        {
+            printf 'EXAMPLES_BUILD_CACHE_EXAMPLES=%q\n' "$BUILD_CACHE_EXAMPLES"
+            printf 'EXAMPLES_BUILD_CACHE_FROM=gha\n'
+            if [[ -n "$ENVOY_VERSION" ]]; then
+                printf 'EXAMPLES_BUILD_CACHE_ENVOY=true\n'
+            fi
+            if [[ "$BUILD_CACHE_WRITE" == "true" ]]; then
+                printf 'EXAMPLES_BUILD_CACHE_TO=gha\n'
+            fi
+            for name in ACTIONS_RUNTIME_TOKEN ACTIONS_RESULTS_URL ACTIONS_CACHE_URL ACTIONS_CACHE_SERVICE_V2; do
+                printf '%s=%q\n' "$name" "${!name}"
+            done
+        } > examples/.build-cache.env
+        echo "write=${BUILD_CACHE_WRITE}" >> "$GITHUB_OUTPUT"
+        echo "Write the build cache: ${BUILD_CACHE_WRITE} (marker: ${BUILD_CACHE_MARKER:-none}, without one: ${missing:-none})"
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BUILD_CACHE_MARKER: ${{ steps.build-cache.outputs.cache-hit }}
+        # Only on `main`
+        BUILD_CACHE_WRITABLE: ${{ github.event_name != 'pull_request' }}
+        # The images of a release of Envoy are the same for every run, so they are built with
+        # the cache too. Those of `dev` are not.
+        ENVOY_VERSION: ${{ inputs.envoy-version }}
+
     - if: ${{ ! inputs.stress }}
       run: |
         export UID
         printf '%s\n' 'common --config=ci' >> repo.bazelrc
-        docker compose run --quiet --quiet-pull --quiet-build -e ENVOY_VERSION examples bash -c '
+        docker compose run --quiet --quiet-pull --quiet-build \
+          -e ENVOY_VERSION -e BUILD_CACHE_WRITE -e BUILD_CACHE_EXAMPLES \
+          examples bash -c '
           ENVOY_FLAGS="$(tools/envoy_flags.sh)" || exit 1
           BAZEL_OPTIONS="${BAZEL_BUILD_EXTRA_OPTIONS} ${ENVOY_FLAGS} --config=examples --test_output=errors"
+          # A file, and not what is in it, so that it is the same for every run
+          BAZEL_OPTIONS="${BAZEL_OPTIONS} --test_env=EXAMPLES_BUILD_CACHE_ENV=/workspace/examples/.build-cache.env"
+          # The build cache is written by the builds of the examples, and an example that has
+          # a result that is cached is not built. So those are run, whatever is cached.
+          if [[ "$BUILD_CACHE_WRITE" == "true" ]]; then
+              bazel test ${BAZEL_OPTIONS} --nocache_test_results $(printf "//:%s_result " $BUILD_CACHE_EXAMPLES) || exit $?
+          fi
           bazel test ${BAZEL_OPTIONS} //:verify_examples
           result=$?
           mkdir -p port-manifests
@@ -117,10 +200,41 @@ jobs:
       working-directory: examples
       env:
         ENVOY_VERSION: ${{ inputs.envoy-version }}
+        BUILD_CACHE_WRITE: ${{ steps.build-cache-config.outputs.write }}
         DOCKER_BUILDKIT: 1
         COMPOSE_BAKE: true
         BUILDKIT_PROGRESS: quiet
         GITHUB_TOKEN: ${{ github.token }}
+
+    # A build does not fail if its cache cannot be written, so that the examples passed does
+    # not say that it was. The marker is only saved if there is a cache for each of them.
+    - name: Build cache (written)
+      id: build-cache-written
+      if: ${{ ! inputs.stress && steps.build-cache-config.outputs.write == 'true' }}
+      run: |
+        # shellcheck disable=SC2086
+        if ! missing=$(examples/tools/build_cache_written.sh "$GITHUB_REPOSITORY" "$GITHUB_REF" $BUILD_CACHE_EXAMPLES); then
+            echo "::warning::No build cache was written for: ${missing}"
+            exit 0
+        fi
+        mkdir -p build-cache-marker
+        date -u > build-cache-marker/written
+        echo "written=true" >> "$GITHUB_OUTPUT"
+      env:
+        GH_TOKEN: ${{ github.token }}
+        ENVOY_VERSION: ${{ inputs.envoy-version }}
+    - if: ${{ ! inputs.stress && steps.build-cache-written.outputs.written == 'true' }}
+      uses: actions/cache/save@v6
+      with:
+        path: build-cache-marker
+        key: >-
+          ${{ runner.os }}-build-cache-${{ inputs.envoy-version || 'dev' }}-${{
+          hashFiles(
+          'examples/**/Dockerfile*',
+          'examples/**/Cargo.lock',
+          'examples/**/yarn.lock',
+          'examples/**/go.sum',
+          'examples/**/requirements.txt') }}
 
     - name: Stress
       if: inputs.stress
