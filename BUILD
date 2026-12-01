@@ -97,7 +97,6 @@ example_files(
             # The dynamic module is only built when the sandbox is run, so the
             # config cannot be validated with a stock Envoy binary.
             "dynamic-mod-rust/*.yaml",
-            "jaeger-native-tracing/*",
             "opentelemetry/otel-collector-config.yaml",
             "**/*docker-compose*.yaml",
             # Contrib extensions tested over in contrib.

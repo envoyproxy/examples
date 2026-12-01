@@ -78,39 +78,6 @@ ADD tracing/service2.py /code/service.py
 ENTRYPOINT ["/usr/local/bin/start_service.sh"]
 
 
-FROM aiohttp-tracing-service3 AS aiohttp-jaeger-service
-# Packages are installed from a snapshot of the archive, and not from its
-# mirrors: what is installed is then the same for every build, and a build does
-# not need the mirrors to be there.
-ARG APT_SNAPSHOT
-RUN for sources in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list; do \
-        if [ -e "$sources" ]; then \
-            sed -i -E \
-                -e "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://ports\.ubuntu\.com/ubuntu-ports/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://deb\.debian\.org/debian-security/?#http://snapshot.debian.org/archive/debian-security/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://deb\.debian\.org/debian/?#http://snapshot.debian.org/archive/debian/${APT_SNAPSHOT}/#g" \
-                "$sources"; \
-        fi; \
-    done \
-    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/80-snapshot
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    apt-get update \
-    && apt-get install --no-install-recommends -y curl
-#
-# for discussion on jaeger binary compatibility, and the source of the file, see here:
-#  https://github.com/envoyproxy/envoy/issues/11382#issuecomment-638012072
-#
-RUN echo "4a7d17d4724ee890490bcd6cfdedb12a02316a3d33214348d30979abd201f1ca  /usr/local/lib/libjaegertracing_plugin.so" > /tmp/checksum \
-         && curl --fail --retry 5 --retry-all-errors --retry-delay 2 -Lso /tmp/jaeger.tar.gz https://github.com/envoyproxy/misc/releases/download/jaegertracing-plugin/jaegertracing-plugin-centos.tar.gz \
-         && tar zxf /tmp/jaeger.tar.gz -C /usr/local/lib \
-         && rm /tmp/jaeger.tar.gz \
-         && mv /usr/local/lib/libjaegertracing.so.0.4.2 /usr/local/lib/libjaegertracing_plugin.so \
-         && sha256sum -c /tmp/checksum \
-         && rm /tmp/checksum
-
-
 FROM aiohttp-service AS aiohttp-hello-service
 ADD service.py /code/service.py
 
