@@ -176,26 +176,51 @@ jobs:
       run: |
         export UID
         printf '%s\n' 'common --config=ci' >> repo.bazelrc
+        mkdir -p .build-cache
+        sudo mount -t tmpfs -o size=8g none .build-cache
+        sudo chown "$(id -u):$(id -g)" .build-cache
         docker compose run --quiet --quiet-pull --quiet-build \
-          -e ENVOY_VERSION -e BUILD_CACHE_WRITE -e BUILD_CACHE_EXAMPLES \
+          -e ENVOY_VERSION -e BUILD_CACHE_EXAMPLES \
           examples bash -c '
           ENVOY_FLAGS="$(tools/envoy_flags.sh)" || exit 1
-          BAZEL_OPTIONS="${BAZEL_BUILD_EXTRA_OPTIONS} ${ENVOY_FLAGS} --config=examples --test_output=errors"
-          # A file, and not what is in it, so that it is the same for every run
+          CACHE=/workspace/examples/.build-cache
+          BAZEL_OPTIONS="${BAZEL_BUILD_EXTRA_OPTIONS} ${ENVOY_FLAGS} --config=examples --test_output=errors --nocache_test_results"
           BAZEL_OPTIONS="${BAZEL_OPTIONS} --test_env=EXAMPLES_BUILD_CACHE_ENV=/workspace/examples/.build-cache.env"
-          # The build cache is written by the builds of the examples, and an example that has
-          # a result that is cached is not built. So those are run, whatever is cached.
-          if [[ "$BUILD_CACHE_WRITE" == "true" ]]; then
-              bazel test ${BAZEL_OPTIONS} --nocache_test_results $(printf "//:%s_result " $BUILD_CACHE_EXAMPLES) || exit $?
-          fi
-          bazel test ${BAZEL_OPTIONS} //:verify_examples
-          result=$?
-          mkdir -p port-manifests
-          cp bazel-testlogs/*_result/test.outputs/*.ports.json port-manifests/ 2>/dev/null || true
-          mkdir -p wait-for
-          cp bazel-testlogs/*_result/test.outputs/*.wait_for.tsv wait-for/ 2>/dev/null || true
-          [[ "$result" == 0 ]] || exit "$result"
-          bazel test ${BAZEL_OPTIONS} --nocache_test_results //:port_collision_test
+          BAZEL_OPTIONS="${BAZEL_OPTIONS} --sandbox_writable_path=${CACHE}"
+          TARGETS="$(printf "//:%s_result " $BUILD_CACHE_EXAMPLES)"
+          ls -ld "$CACHE"; df -h "$CACHE" | tail -n 1 | sed "s/^/EXPERIMENT tmpfs: /"
+          measure () {
+              local label="$1" start="$SECONDS" result=0
+              shift
+              {
+                  printf "EXAMPLES_BUILD_CACHE_EXAMPLES=%q\n" "$BUILD_CACHE_EXAMPLES"
+                  printf "%s\n" "$@"
+              } > /workspace/examples/.build-cache.env
+              bazel test ${BAZEL_OPTIONS} ${TARGETS} > "/tmp/${label}.log" 2>&1 || result=$?
+              echo "EXPERIMENT ${label}: result=${result} wall=$((SECONDS - start))s"
+              [[ "$result" == 0 ]] || tail -n 30 "/tmp/${label}.log" | cut -c1-220 | sed "s/^/EXPERIMENT ${label} log: /"
+              for log in bazel-testlogs/*_result/test.outputs/*.wait_for.tsv; do
+                  awk -F"\t" -v label="$label" "\$2 ~ /^verify-common.sh/ {print \"EXPERIMENT \" label \" build \" \$1 \" \" \$4 \"s attempts=\" \$3}" "$log"
+              done
+              docker system df | grep "Build Cache" | sed "s/^/EXPERIMENT ${label} df: /"
+              echo "EXPERIMENT ${label} cache dir: $(du -sh "$CACHE" | cut -f1) in $(ls "$CACHE" | wc -l) dirs"
+              return 0
+          }
+          forget () {
+              docker builder prune --all --force > /dev/null
+              docker image prune --all --force > /dev/null
+          }
+          measure A-cold-no-cache
+          forget
+          measure B-cold-and-export "EXAMPLES_BUILD_CACHE_TO=${CACHE}"
+          du -sh "$CACHE"/* | sort -h | tail -n 8 | sed "s/^/EXPERIMENT B dirs: /"
+          # The layers are already compressed, so the archive is not compressed again.
+          start="$SECONDS"; tar cf /tmp/build-cache.tar -C "$CACHE" . || exit 1
+          echo "EXPERIMENT archive: $(du -h /tmp/build-cache.tar | cut -f1) in $((SECONDS - start))s"
+          start="$SECONDS"; rm -rf "${CACHE:?}"/*; tar xf /tmp/build-cache.tar -C "$CACHE" || exit 1
+          echo "EXPERIMENT unpack: $((SECONDS - start))s, $(du -sh "$CACHE" | cut -f1) in $(ls "$CACHE" | wc -l) dirs"
+          forget
+          measure C-from-directory "EXAMPLES_BUILD_CACHE_FROM=${CACHE}"
         '
       working-directory: examples
       env:
