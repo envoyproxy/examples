@@ -11,5 +11,4 @@ services:
 
   web_service:
     build:
-      context: .
-      dockerfile: Dockerfile-echo
+      context: ../shared/echo

@@ -19,12 +19,12 @@ bring_up_example
 run_log "Test connection"
 wait_for 10 bash -c "\
          responds_with \
-         'Request served by' \
+         '\"hostname\"' \
          http://localhost:${PORT_PROXY}"
 
 run_log "Test the sample filter has added its header to the proxied request"
 responds_with \
-    "Via: sample-filter" \
+    '"via": "sample-filter"' \
     "http://localhost:${PORT_PROXY}"
 
 run_log "Run the integration test"
