@@ -4,7 +4,7 @@ export NAME=kafka
 
 # Explicitly specified the service want to start, since the `kafka-client` is expected to
 # not start.
-UPARGS="proxy kafka-server zookeeper"
+UPARGS="proxy kafka-server"
 
 # shellcheck source=verify-common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../verify-common.sh"
@@ -28,7 +28,7 @@ kafka_client kafka-topics --bootstrap-server proxy:10000 --list | grep $TOPIC
 run_log "Send a message using the Kafka producer"
 kafka_client /bin/bash -c " \
     echo $MESSAGE \
-    | kafka-console-producer --request-required-acks 1 --broker-list proxy:10000 --topic $TOPIC"
+    | kafka-console-producer --request-required-acks 1 --bootstrap-server proxy:10000 --topic $TOPIC"
 
 run_log "Receive a message using the Kafka consumer"
 kafka_client kafka-console-consumer --bootstrap-server proxy:10000 --topic $TOPIC --from-beginning --max-messages 1 | grep "$MESSAGE"

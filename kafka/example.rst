@@ -38,9 +38,8 @@ Change to the ``kafka`` directory.
 
            Name                      Command                State                            Ports
   -----------------------------------------------------------------------------------------------------------------------
-  kafka_kafka-server_1   /etc/confluent/docker/run      Up             9092/tcp
+  kafka_kafka-server_1   /etc/kafka/docker/run          Up             9092/tcp
   kafka_proxy_1          /docker-entrypoint.sh /usr ... Up             0.0.0.0:10000->10000/tcp, 0.0.0.0:8001->8001/tcp
-  kafka_zookeeper_1      /etc/confluent/docker/run      Up (healthy)   2181/tcp, 2888/tcp, 3888/tcp
 
 
 Step 2: Create a Kafka topic
@@ -76,7 +75,7 @@ Next, send a message for the topic you have created using the ``kafka-console-pr
   $ export MESSAGE="Welcome to Envoy and Kafka broker filter!"
   $ docker compose run --rm kafka-client /bin/bash -c " \
       echo $MESSAGE \
-      | kafka-console-producer --request-required-acks 1 --broker-list proxy:10000 --topic $TOPIC"
+      | kafka-console-producer --request-required-acks 1 --bootstrap-server proxy:10000 --topic $TOPIC"
 
 
 Step 5: Receive a message using the Kafka consumer
