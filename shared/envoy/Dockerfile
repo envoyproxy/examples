@@ -3,10 +3,6 @@ ARG ENVOY_IMAGE=envoyproxy/envoy
 ARG ENVOY_VERSION=dev
 # The kind of image, eg `contrib`
 ARG ENVOY_VARIANT=
-# The snapshot of the package archives that packages are installed from, as
-# `YYYYMMDDTHHMMSSZ`: any time that https://snapshot.ubuntu.com and
-# https://snapshot.debian.org have. To update it, set it to a later time.
-ARG APT_SNAPSHOT=20261113T000000Z
 
 
 # https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
@@ -55,52 +51,6 @@ EOF
 # An Envoy image with a shell, for the examples that run something other than
 # Envoy in the container.
 FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT:+${ENVOY_VARIANT}-}${ENVOY_VERSION} AS envoy-shell
-ARG ENVOY_CONFIG=envoy.yaml
-ENV ENVOY_CONFIG="$ENVOY_CONFIG"
-COPY --chmod=777 "$ENVOY_CONFIG" /etc/envoy.yaml
-COPY --from=envoy-health /usr/local/bin/healthcheck /usr/local/bin/healthcheck
-COPY --from=envoy-health /etc/ /etc/
-# Envoy can be some time initializing, eg where it waits on a control plane,
-# and is only unhealthy if it is not ready after that.
-HEALTHCHECK \
-    --interval=1s \
-    --timeout=1s \
-    --start-period=30s \
-    --retries=3 \
-    CMD ["/usr/local/bin/healthcheck", "ready"]
-CMD ["/bin/sh", "-c", "exec /usr/local/bin/envoy -c /etc/envoy.yaml --config-yaml \"$(cat /etc/envoy-health.yaml)\""]
-
-
-# The same, with `curl`, for the examples that make requests from the
-# container. It is installed when the image is built, so this is only for the
-# examples that need it.
-FROM ${ENVOY_IMAGE}:${ENVOY_VARIANT:+${ENVOY_VARIANT}-}${ENVOY_VERSION} AS envoy-curl
-ENV DEBIAN_FRONTEND=noninteractive
-RUN { echo 'Acquire::Retries "5";'; \
-      echo 'Acquire::Retries::Delay::Maximum "30";'; \
-      echo 'Acquire::http::Timeout "60";'; \
-      echo 'Acquire::https::Timeout "60";'; } > /etc/apt/apt.conf.d/80-retries
-# Packages are installed from a snapshot of the archive, and not from its
-# mirrors: what is installed is then the same for every build, and a build does
-# not need the mirrors to be there.
-ARG APT_SNAPSHOT
-RUN for sources in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list; do \
-        if [ -e "$sources" ]; then \
-            sed -i -E \
-                -e "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://ports\.ubuntu\.com/ubuntu-ports/?#https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://deb\.debian\.org/debian-security/?#http://snapshot.debian.org/archive/debian-security/${APT_SNAPSHOT}/#g" \
-                -e "s#https?://deb\.debian\.org/debian/?#http://snapshot.debian.org/archive/debian/${APT_SNAPSHOT}/#g" \
-                "$sources"; \
-        fi; \
-    done \
-    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/80-snapshot
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    rm -f /etc/apt/apt.conf.d/docker-clean \
-    && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | tee /etc/apt/apt.conf.d/keep-cache \
-    && apt-get update -y \
-    && apt-get install --no-install-recommends -y curl
 ARG ENVOY_CONFIG=envoy.yaml
 ENV ENVOY_CONFIG="$ENVOY_CONFIG"
 COPY --chmod=777 "$ENVOY_CONFIG" /etc/envoy.yaml
@@ -168,20 +118,6 @@ HEALTHCHECK \
 # the tools that the image has.
 FROM envoy-shell AS envoy-fault-injection
 COPY enable_delay_fault_injection.sh disable_delay_fault_injection.sh enable_abort_fault_injection.sh disable_abort_fault_injection.sh /
-
-
-FROM envoy-curl AS envoy-jaeger-native
-#
-# for discussion on jaeger binary compatibility, and the source of the file, see here:
-#  https://github.com/envoyproxy/envoy/issues/11382#issuecomment-638012072
-#
-RUN echo "4a7d17d4724ee890490bcd6cfdedb12a02316a3d33214348d30979abd201f1ca /usr/local/lib/libjaegertracing_plugin.so" > /tmp/checksum \
-         && curl --fail --retry 5 --retry-all-errors --retry-delay 2 -Lso /tmp/jaeger.tar.gz https://github.com/envoyproxy/misc/releases/download/jaegertracing-plugin/jaegertracing-plugin-centos.tar.gz \
-         && tar zxf /tmp/jaeger.tar.gz -C /usr/local/lib \
-         && rm /tmp/jaeger.tar.gz \
-         && mv /usr/local/lib/libjaegertracing.so.0.4.2 /usr/local/lib/libjaegertracing_plugin.so \
-         && sha256sum -c /tmp/checksum \
-         && rm /tmp/checksum
 
 
 FROM envoy-base AS envoy-double-proxy-base
