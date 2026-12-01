@@ -42,7 +42,7 @@ Change to the ``wasm-cc`` directory, and start the composition:
         Name                     Command                State             Ports
     -----------------------------------------------------------------------------------------------
     wasm_proxy_1         /docker-entrypoint.sh /usr ... Up      10000/tcp, 0.0.0.0:8000->8000/tcp, 0.0.0.0:8001->8001/tcp
-    wasm_web_service_1   node ./index.js                Up
+    wasm_web_service_1   example-echo -c /etc/config ...   Up      8080/tcp
 
 Step 2: Check web response
 **************************
