@@ -1,30 +1,23 @@
 #!/bin/bash -e
 
+# Send 2 messages to the socket, one after the other, and check that there is
+# the reply of the backend to each of them.
+
 interact_ws () {
     local port="$1" \
           protocol="$2" \
           backend="$3" \
-          insecure=""
+          insecure=() \
+          replies
     if [ "$protocol" == "wss" ]; then
-        insecure="--insecure"
+        insecure=(--insecure)
     fi
-    expect <<EOF
-set timeout 1
-spawn websocat $insecure $protocol://localhost:$port
-set ret 1
-expect "\n"
-send "HELO\n"
-expect {
-  -ex "\[$backend\] HELO" {
-    send "GOODBYE\n"
-    expect {
-      -ex "\[$backend\] HELO" { set ret 0 }
-    }
-  }
-}
-send \x03
-exit \$ret
-EOF
+    # The socket is kept open for long enough to read each reply.
+    replies="$(
+        { echo HELO; sleep 1; echo GOODBYE; sleep 1; } \
+            | timeout 10 websocat "${insecure[@]}" "$protocol://localhost:$port")" || :
+    echo "$replies"
+    [[ "$(grep -cxF "[$backend] HELO" <<< "$replies")" -eq 2 ]]
 }
 
 interact_ws "$@"

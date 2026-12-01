@@ -1,7 +1,4 @@
 #!/bin/bash -e
-#
-# Requirements: expect
-#
 
 export NAME=websocket
 export MANUAL=true
