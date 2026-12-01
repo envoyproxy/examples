@@ -6,10 +6,17 @@ export NAME=fault-injection
 . "$(dirname "${BASH_SOURCE[0]}")/../verify-common.sh"
 
 
+# The requests are sent from here, to the port of the proxy that is published.
+send_requests () {
+    bash send_request.sh &> /dev/null &
+    local pid=$!
+    sleep 20
+    kill "$pid" 2> /dev/null || :
+    wait "$pid" 2> /dev/null || :
+}
+
 run_log "Send requests for 20 seconds"
-"${DOCKER_COMPOSE[@]}" exec -T envoy bash -c \
-               "bash send_request.sh & export pid=\$! && sleep 20 && kill \$pid" \
-    &> /dev/null
+send_requests
 
 run_log "Check logs"
 "${DOCKER_COMPOSE[@]}" logs | grep "HTTP/1.1\" 200"
@@ -26,9 +33,7 @@ _fault_injection_test () {
     run_log "Enable ${action} fault injection"
     "${DOCKER_COMPOSE[@]}" exec -T envoy bash "enable_${action}_fault_injection.sh"
     run_log "Send requests for 20 seconds"
-    "${DOCKER_COMPOSE[@]}" exec -T envoy bash -c \
-                   "bash send_request.sh & export pid=\$! && sleep 20 && kill \$pid" \
-        &> /dev/null
+    send_requests
     run_log "Check logs again"
     new_codes=$("${DOCKER_COMPOSE[@]}" logs | grep -c "HTTP/1.1\" ${code}")
     if [[ "$new_codes" -le "$existing_codes" ]]; then
@@ -41,9 +46,7 @@ _fault_injection_test () {
     run_log "Disable ${action} fault injection"
     "${DOCKER_COMPOSE[@]}" exec -T envoy bash "disable_${action}_fault_injection.sh"
     run_log "Send requests for 20 seconds"
-    "${DOCKER_COMPOSE[@]}" exec -T envoy bash -c \
-                   "bash send_request.sh & export pid=\$! && sleep 20 && kill \$pid" \
-        &> /dev/null
+    send_requests
     run_log "Check logs again"
     new_200s=$("${DOCKER_COMPOSE[@]}" logs | grep -c "HTTP/1.1\" 200")
     if [[ "$new_200s" -le "$existing_200s" ]]; then
@@ -55,5 +58,5 @@ _fault_injection_test () {
 _fault_injection_test abort 503
 _fault_injection_test delay 200
 
-run_log "Check tree"
-"${DOCKER_COMPOSE[@]}" exec -T envoy tree /srv/runtime
+run_log "Check the runtime filesystem"
+"${DOCKER_COMPOSE[@]}" exec -T envoy ls -R /srv/runtime

@@ -164,12 +164,10 @@ HEALTHCHECK \
     --retries=3 \
     CMD ["/usr/local/bin/healthcheck", "ready"]
 
-FROM envoy-curl AS envoy-fault-injection
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    apt-get update -y \
-    && apt-get install --no-install-recommends -y tree
-COPY enable_delay_fault_injection.sh disable_delay_fault_injection.sh enable_abort_fault_injection.sh disable_abort_fault_injection.sh send_request.sh /
+# The scripts that set the runtime are run in the container, with the shell and
+# the tools that the image has.
+FROM envoy-shell AS envoy-fault-injection
+COPY enable_delay_fault_injection.sh disable_delay_fault_injection.sh enable_abort_fault_injection.sh disable_abort_fault_injection.sh /
 
 
 FROM envoy-curl AS envoy-jaeger-native
