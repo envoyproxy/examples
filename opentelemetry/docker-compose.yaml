@@ -61,7 +61,7 @@ services:
       context: .
       dockerfile: Dockerfile-opentelemetry
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:13133 || exit 1"]
+      test: ["CMD", "/usr/local/bin/healthcheck", "ready"]
       interval: 1s
       timeout: 120s
       retries: 120

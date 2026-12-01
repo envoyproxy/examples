@@ -23,7 +23,7 @@ services:
     build:
       context: .
       dockerfile: ../shared/envoy/Dockerfile
-      target: envoy-curl
+      target: envoy-shell
       args:
         ENVOY_CONFIG: ${ENVOY_CONFIG:-envoy.yml}
     ports:
@@ -42,14 +42,14 @@ services:
       set -eo pipefail
       touch /var/lib/envoy/lds.yml
       chmod +w /var/lib/envoy/lds.yml
-      exec envoy "$${@}"
+      exec envoy "$${@}" --config-yaml "$$(cat /etc/envoy-health.yaml)"
       rm /var/lib/envoy/lds.yml
     volumes:
     - ${SECRETS_PATH:-./secrets}:/etc/envoy/secrets
     - ${XDS_PATH:-./xds}:/var/lib/envoy
     - ${UI_PATH:-./ui}/dist:/var/www/html
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:10001"]
+      test: ["CMD", "/usr/local/bin/healthcheck", "ready"]
       interval: 1s
       timeout: 1s
       retries: 5
