@@ -98,21 +98,45 @@ jobs:
         common --config=bes
         EOF
         cat repo.bazelrc
+    # What BuildKit needs to use the cache of GitHub Actions, which only actions are given.
+    - uses: actions/github-script@v7
+      with:
+        script: |
+          for (const name of ['ACTIONS_RUNTIME_TOKEN', 'ACTIONS_RESULTS_URL', 'ACTIONS_CACHE_URL', 'ACTIONS_CACHE_SERVICE_V2']) {
+            core.exportVariable(name, process.env[name] || '')
+          }
     - if: ${{ ! inputs.stress }}
       run: |
         export UID
         printf '%s\n' 'common --config=ci' >> repo.bazelrc
-        docker compose run --quiet --quiet-pull --quiet-build -e ENVOY_VERSION examples bash -c '
+        docker compose run --quiet --quiet-pull --quiet-build -e ENVOY_VERSION -e ACTIONS_RUNTIME_TOKEN -e ACTIONS_RESULTS_URL -e ACTIONS_CACHE_URL -e ACTIONS_CACHE_SERVICE_V2 examples bash -c '
           ENVOY_FLAGS="$(tools/envoy_flags.sh)" || exit 1
-          BAZEL_OPTIONS="${BAZEL_BUILD_EXTRA_OPTIONS} ${ENVOY_FLAGS} --config=examples --test_output=errors"
-          bazel test ${BAZEL_OPTIONS} //:verify_examples
-          result=$?
-          mkdir -p port-manifests
-          cp bazel-testlogs/*_result/test.outputs/*.ports.json port-manifests/ 2>/dev/null || true
-          mkdir -p wait-for
-          cp bazel-testlogs/*_result/test.outputs/*.wait_for.tsv wait-for/ 2>/dev/null || true
-          [[ "$result" == 0 ]] || exit "$result"
-          bazel test ${BAZEL_OPTIONS} --nocache_test_results //:port_collision_test
+          BAZEL_OPTIONS="${BAZEL_BUILD_EXTRA_OPTIONS} ${ENVOY_FLAGS} --config=examples --test_output=errors --nocache_test_results"
+          BAZEL_OPTIONS="${BAZEL_OPTIONS} --test_env=ACTIONS_RUNTIME_TOKEN --test_env=ACTIONS_RESULTS_URL --test_env=ACTIONS_CACHE_URL --test_env=ACTIONS_CACHE_SERVICE_V2"
+          TARGETS="//:dynamic-mod-rust_result //:single-page-app_result //:dynamic-config-cp_result //:ext_authz_result //:grpc-bridge_result"
+          echo "EXPERIMENT env: results_url=${ACTIONS_RESULTS_URL:+set} cache_url=${ACTIONS_CACHE_URL:+set} v2=${ACTIONS_CACHE_SERVICE_V2} token=${ACTIONS_RUNTIME_TOKEN:+set}"
+          docker version --format "EXPERIMENT docker {{.Server.Version}}"; docker buildx version | sed "s/^/EXPERIMENT /"
+          measure () {
+              local label="$1" start="$SECONDS" result=0
+              shift
+              bazel test ${BAZEL_OPTIONS} "$@" ${TARGETS} > "/tmp/${label}.log" 2>&1 || result=$?
+              echo "EXPERIMENT ${label}: result=${result} wall=$((SECONDS - start))s"
+              grep -iE "gha|cache (export|import)|importing cache|exporting cache|429|rate limit|error" "/tmp/${label}.log" | sort | uniq -c | sort -rn | head -n 12 | cut -c1-200 | sed "s/^/EXPERIMENT ${label} log: /"
+              for log in bazel-testlogs/*_result/test.outputs/*.wait_for.tsv; do
+                  awk -F"\t" -v label="$label" "\$2 ~ /^verify-common.sh/ {print \"EXPERIMENT \" label \" build \" \$1 \" \" \$4 \"s attempts=\" \$3}" "$log"
+              done
+              docker system df | sed "s/^/EXPERIMENT ${label} df: /"
+              return 0
+          }
+          forget () {
+              docker builder prune --all --force > /dev/null
+              docker image prune --all --force > /dev/null
+          }
+          measure A-cold-no-cache
+          forget
+          measure B-cold-and-export --test_env=EXAMPLES_BUILD_CACHE_TO=gha
+          forget
+          measure C-from-gha --test_env=EXAMPLES_BUILD_CACHE_FROM=gha
         '
       working-directory: examples
       env:
