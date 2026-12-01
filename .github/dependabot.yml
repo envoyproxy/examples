@@ -121,6 +121,12 @@ updates:
     examples-kafka:
       patterns:
       - "*"
+  # The Kafka filters of Envoy are built for the protocol of Kafka 3.9, and do not serve the
+  # clients of Kafka 4 (envoyproxy/envoy#49554). Until they do, Kafka is kept at 3.x.
+  ignore:
+  - dependency-name: "apache/kafka*"
+    update-types:
+    - "version-update:semver-major"
   schedule:
     interval: daily
     time: "06:00"
@@ -131,6 +137,12 @@ updates:
     examples-kafka-mesh:
       patterns:
       - "*"
+  # The Kafka filters of Envoy are built for the protocol of Kafka 3.9, and do not serve the
+  # clients of Kafka 4 (envoyproxy/envoy#49554). Until they do, Kafka is kept at 3.x.
+  ignore:
+  - dependency-name: "apache/kafka*"
+    update-types:
+    - "version-update:semver-major"
   schedule:
     interval: daily
     time: "06:00"
