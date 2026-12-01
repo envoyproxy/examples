@@ -104,8 +104,9 @@ services:
       SW_STORAGE_ES_CLUSTER_NODES: elasticsearch:9200
     healthcheck:
       test:
-      - CMD-SHELL
-      - curl -sf http://localhost:12800/healthcheck || exit 1
+      - CMD
+      - /usr/local/bin/healthcheck
+      - ready
       interval: 10s
       timeout: 10s
       retries: 60

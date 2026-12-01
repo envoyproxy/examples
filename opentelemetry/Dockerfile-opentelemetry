@@ -1,11 +1,23 @@
-FROM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS otelc_curl
-RUN apk --update add curl
+# https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
+FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651ce6f852510875e2fc243b2e9ebc818cef012 AS healthcheck
 
-FROM otel/opentelemetry-collector:0.166.0@sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334
 
-COPY --from=otelc_curl / /
+FROM otel/opentelemetry-collector:0.166.0@sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334 AS collector
 
-COPY ./otel-collector-config.yaml /etc/otel-collector-config.yaml
-USER 0
-RUN chmod o+r /etc/otel-collector-config.yaml
-USER nobody
+
+# The collector image has nothing in it but the collector, which is not enough
+# to run a healthcheck: `healthcheck` needs the C library. The collector is
+# copied to an image that has that, and nothing that is installed when it is
+# built.
+FROM gcr.io/distroless/base-nossl-debian12:nonroot@sha256:be40c00dfabd86576d92666e87e406714d5618342de1a0c213ad232de255172e
+COPY --from=collector /otelcol /otelcol
+COPY --from=collector /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=healthcheck /healthcheck /usr/local/bin/healthcheck
+COPY <<EOF /etc/healthcheck.yaml
+checks:
+  ready:
+    http:
+      port: 13133
+EOF
+COPY --chmod=644 ./otel-collector-config.yaml /etc/otel-collector-config.yaml
+ENTRYPOINT ["/otelcol"]
