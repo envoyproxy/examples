@@ -302,6 +302,37 @@ _up_with_build_output () {
     return "$status"
 }
 
+# Run a command up to a number of times, until it passes.
+#
+# This is for what fails for reasons that are not of the example, and passes when
+# it is run again: what is pulled or downloaded when the images are built. Docker
+# does not retry a download of a build (`ADD <url>`).
+#
+# It is recorded as a `wait_for` is, so that what needed more than one attempt
+# can be seen.
+retry () {
+    # The command is run in this shell, so these are named so as not to be its variables.
+    local _retry_attempt=1 _retry_attempts="$1" _retry_start="$SECONDS" _retry_status=0
+    local _retry_caller="${BASH_SOURCE[1]##*/}:${BASH_LINENO[0]}"
+    shift
+    while :; do
+        _retry_status=0
+        "${@}" || _retry_status=$?
+        if [[ "$_retry_status" == 0 ]]; then
+            _wait_for_record "$_retry_caller" "$_retry_attempt" "$((SECONDS - _retry_start))" "$_retry_attempts" ok
+            return 0
+        fi
+        if ((_retry_attempt >= _retry_attempts)); then
+            echo "ERROR: failed (${_retry_attempt}/${_retry_attempts}): ${*}" >&2
+            _wait_for_record "$_retry_caller" "$_retry_attempt" "$((SECONDS - _retry_start))" "$_retry_attempts" fail
+            return "$_retry_status"
+        fi
+        echo "WARNING: failed (${_retry_attempt}/${_retry_attempts}), trying again in ${RETRY_DELAY:-10}s: ${*}" >&2
+        sleep "${RETRY_DELAY:-10}"
+        ((_retry_attempt++))
+    done
+}
+
 bring_up_example_stack () {
     local args path up_args wait_arg
     args=("${UPARGS[@]}")
@@ -315,9 +346,13 @@ bring_up_example_stack () {
     override_envoy_version || return 1
     if [[ -z "$DOCKER_NO_PULL" ]]; then
         run_log "Pull the images ($path)"
-        "${DOCKER_COMPOSE[@]}" pull -q
+        retry 3 "${DOCKER_COMPOSE[@]}" pull -q || :
         echo
     fi
+    # The images are built before the services are brought up, so that the build
+    # can be tried again: it is where what is not of the example can fail.
+    run_log "Build the images ($path)"
+    retry 3 _up_with_build_output build || return 1
     run_log "Bring up services ($path)"
     _up_with_build_output "${up_args[@]}" || return 1
 

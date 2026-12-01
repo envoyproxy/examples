@@ -28,7 +28,7 @@ run_log "Update the filter config in envoy.yaml"
 sed -i'.bak' s/response_header_value:\ FOO/response_header_value:\ BAR/ envoy.yaml
 
 run_log "Bring the proxy back up"
-"${DOCKER_COMPOSE[@]}" build proxy
+retry 3 "${DOCKER_COMPOSE[@]}" build proxy
 
 # Restore the original config - the updated config is already baked into the
 # rebuilt image.

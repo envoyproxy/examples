@@ -70,6 +70,7 @@ sed -i'.bak' s/service1/service2/ resource.go
 sed -i'.bak2' s/\"1\",/\"2\",/ resource.go
 
 run_log "Bring back up the control plane"
+retry 3 "${DOCKER_COMPOSE[@]}" build go-control-plane
 "${DOCKER_COMPOSE[@]}" up --build --wait -d go-control-plane
 
 
