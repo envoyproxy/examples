@@ -57,51 +57,32 @@ services:
     - SERVICE_NAME=2
 
   # Skywalking components.
-  elasticsearch:
+  #
+  # BanyanDB is the database of SkyWalking, and what it stores to by default.
+  banyandb:
     build:
       context: .
-      dockerfile: Dockerfile-elasticsearch
+      dockerfile: Dockerfile-banyandb
+    command: standalone
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
-      interval: 5s
-      timeout: 10s
-      retries: 3
-      # Elasticsearch can take minutes to start on a busy machine. It is
-      # healthy as soon as it answers, however long is allowed here.
-      start_period: 300s
-    environment:
-      discovery.type: single-node
-      ingest.geoip.downloader.enabled: "false"
-      # JVM heap size
-      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
-
-      cluster.routing.allocation.disk.watermark.low: "${ES_WATERMARK_LOW:-85%}"
-      cluster.routing.allocation.disk.watermark.high: "${ES_WATERMARK_HIGH:-90%}"
-      cluster.routing.allocation.disk.watermark.flood_stage: "${ES_WATERMARK_FLOOD:-95%}"
-      cluster.routing.allocation.disk.watermark.flood_stage.frozen: "${ES_WATERMARK_FLOOD_FROZEN:-95%}"
-      cluster.routing.allocation.disk.watermark.flood_stage.frozen.max_headroom: "${ES_MAX_HEADROOM:-20GB}"
-
-      # NB: This setting is for demo purposes only, you are strongly advised to configure
-      #   Elasticsearch with security enabled
-      xpack.security.enabled: "false"
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-    mem_limit: 2g
-    mem_reservation: 1g
+      # `wget` is part of the image.
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:17913/api/healthz"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
 
   skywalking-oap:
     build:
       context: .
       dockerfile: Dockerfile-skywalking-oap
     depends_on:
-      elasticsearch:
+      banyandb:
         condition: service_healthy
     environment:
       SW_HEALTH_CHECKER: default
-      SW_STORAGE: elasticsearch
-      SW_STORAGE_ES_CLUSTER_NODES: elasticsearch:9200
+      SW_STORAGE: banyandb
+      SW_STORAGE_BANYANDB_TARGETS: banyandb:17912
     healthcheck:
       test:
       - CMD

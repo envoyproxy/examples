@@ -2,15 +2,6 @@
 
 export NAME=skywalking
 
-# NB: This allows ES to run in a low-resource environment,
-#   dont do this in a production environment.
-export ES_MAX_HEADROOM=1GB
-export ES_WATERMARK_FLOOD_FROZEN=99%
-export ES_WATERMARK_FLOOD=99%
-export ES_WATERMARK_HIGH=99%
-export ES_WATERMARK_LOW=99%
-
-
 # shellcheck source=verify-common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../verify-common.sh"
 
@@ -23,10 +14,24 @@ wait_for 10 bash -c "responds_with 'Hello from behind Envoy (service 1)!' http:/
 run_log "Make a request to service-2"
 wait_for 10 bash -c "responds_with 'Hello from behind Envoy (service 2)!' http://localhost:${PORT_PROXY}/trace/2"
 
+# The traces of the requests are sent to the OAP, which stores them to BanyanDB.
+# The services that sent them are listed when that has happened.
+services_listed () {
+    local service services
+    services=$(_curl "http://localhost:${PORT_UI}/graphql" \
+        -X POST \
+        -H "Content-Type:application/json" \
+        -d '{"query": "query { listServices { name } }"}') || return 1
+    for service in envoy-proxy-front envoy-proxy-1 envoy-proxy-2; do
+        grep -Fq "\"${service}\"" <<< "$services" || return 1
+    done
+}
+
 run_log "View the traces in Skywalking UI"
 responds_with \
     "<!DOCTYPE html>" \
     "http://localhost:${PORT_UI}"
+wait_for 120 services_listed
 
 run_log "Test OAP Server"
 responds_with \

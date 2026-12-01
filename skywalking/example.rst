@@ -59,7 +59,7 @@ To build this sandbox example, and start the example services run the following 
     $ docker compose ps
     Name                           Command                  State                          Ports
     ---------------------------------------------------------------------------------------------------------------------------
-    skywalking_elasticsearch_1       /bin/tini -- /usr/local/bi ... Up (healthy)   9200/tcp, 9300/tcp
+    skywalking_banyandb_1            /banyand standalone            Up (healthy)   17912/tcp, 17913/tcp, 2121/tcp, 6060/tcp
     skywalking_envoy-1_1             /docker-entrypoint.sh /usr ... Up             10000/tcp
     skywalking_envoy-2_1             /docker-entrypoint.sh /usr ... Up             10000/tcp
     skywalking_envoy-front-proxy_1   /docker-entrypoint.sh /usr ... Up             0.0.0.0:10000->10000/tcp,:::10000->10000/tcp
