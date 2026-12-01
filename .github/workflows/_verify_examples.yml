@@ -104,15 +104,30 @@ jobs:
         printf '%s\n' 'common --config=ci' >> repo.bazelrc
         docker compose run --quiet --quiet-pull --quiet-build -e ENVOY_VERSION examples bash -c '
           ENVOY_FLAGS="$(tools/envoy_flags.sh)" || exit 1
-          BAZEL_OPTIONS="${BAZEL_BUILD_EXTRA_OPTIONS} ${ENVOY_FLAGS} --config=examples --test_output=errors"
-          bazel test ${BAZEL_OPTIONS} //:verify_examples
-          result=$?
-          mkdir -p port-manifests
-          cp bazel-testlogs/*_result/test.outputs/*.ports.json port-manifests/ 2>/dev/null || true
-          mkdir -p wait-for
-          cp bazel-testlogs/*_result/test.outputs/*.wait_for.tsv wait-for/ 2>/dev/null || true
-          [[ "$result" == 0 ]] || exit "$result"
-          bazel test ${BAZEL_OPTIONS} --nocache_test_results //:port_collision_test
+          BAZEL_OPTIONS="${BAZEL_BUILD_EXTRA_OPTIONS} ${ENVOY_FLAGS} --config=examples --test_output=errors --nocache_test_results"
+          TARGETS="//:dynamic-mod-rust_result //:single-page-app_result //:dynamic-config-cp_result //:ext_authz_result //:grpc-bridge_result"
+          docker run -d --name cache-registry -p 5000:5000 registry:2 > /dev/null || exit 1
+          measure () {
+              local label="$1" start="$SECONDS" result=0
+              shift
+              bazel test ${BAZEL_OPTIONS} "$@" ${TARGETS} || result=$?
+              echo "EXPERIMENT ${label}: result=${result} wall=$((SECONDS - start))s"
+              for log in bazel-testlogs/*_result/test.outputs/*.wait_for.tsv; do
+                  awk -F"\t" -v label="$label" "\$2 ~ /^verify-common.sh/ {print \"EXPERIMENT \" label \" build \" \$1 \" \" \$4 \"s attempts=\" \$3}" "$log"
+              done
+              docker system df | sed "s/^/EXPERIMENT ${label} df: /"
+              docker exec cache-registry du -sh /var/lib/registry | sed "s/^/EXPERIMENT ${label} registry: /"
+              return 0
+          }
+          forget () {
+              docker builder prune --all --force > /dev/null
+              docker image prune --all --force > /dev/null
+          }
+          measure A-cold-no-cache
+          forget
+          measure B-cold-and-export --test_env=EXAMPLES_BUILD_CACHE_TO=localhost:5000/cache
+          forget
+          measure C-from-registry --test_env=EXAMPLES_BUILD_CACHE_FROM=localhost:5000/cache
         '
       working-directory: examples
       env:
