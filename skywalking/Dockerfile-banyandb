@@ -1,0 +1,1 @@
+FROM apache/skywalking-banyandb:0.11.2@sha256:d49b8e1671ea987ffff58b23ffc0e527a12e3b2a0406e17eb5038fe7cb111cd7
