@@ -52,7 +52,7 @@ EXAMPLE_TESTS = [
     "dynamic-config-fs",
     "dynamic-mod-rust",
     "ext_authz",
-    # "fault-injection",
+    "fault-injection",
     "front-proxy",
     "golang-http",
     # "golang-network",
