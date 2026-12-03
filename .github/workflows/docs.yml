@@ -41,8 +41,11 @@ jobs:
     - name: Configure repo Bazel settings (base)
       working-directory: envoy
       run: |
+        # `docs-ci` is what the docs of Envoy are built with there. It sets the environment of the
+        # actions, so without it nothing that Envoy has built is found in the cache.
         cat > repo.bazelrc <<'EOF'
         common --config=remote-ci
+        common --config=docs-ci
         EOF
         cat repo.bazelrc
     - name: Configure repo Bazel settings (RBE/BES)
@@ -54,6 +57,16 @@ jobs:
         cat >> repo.bazelrc <<'EOF'
         common --config=rbe
         common --config=bes
+        EOF
+        cat repo.bazelrc
+    # As for the trusted CI of Envoy, so that what has to be built is not queued behind
+    # the pull requests there.
+    - name: Configure repo Bazel settings (RBE priority)
+      if: github.event_name != 'pull_request'
+      working-directory: envoy
+      run: |
+        cat >> repo.bazelrc <<'EOF'
+        common --remote_execution_priority=1
         EOF
         cat repo.bazelrc
     - name: Build docs
