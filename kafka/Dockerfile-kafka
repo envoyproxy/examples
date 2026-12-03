@@ -1,6 +1,9 @@
 # The version of Kafka is that of the protocol that the Kafka filters of Envoy
 # are built for.
 FROM apache/kafka-native:3.9.2@sha256:e2cca52d8902258298b56797b86ebef8ab047415cc305a011ccdc6113d2228e8 AS kafka-server
+# The native server sometimes segfaults as it starts, with its heap corrupted. It has
+# not been seen to with the performance data (hsperfdata) turned off, which is not used.
+ENV KAFKA_OPTS=-XX:-UsePerfData
 
 
 FROM apache/kafka:3.9.2@sha256:05b4616e0702ef2729327705d54ad6b50ea70b271c4b730fabd2320789fb7b02 AS kafka-client
