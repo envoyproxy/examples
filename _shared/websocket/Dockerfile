@@ -1,4 +1,4 @@
-FROM debian:bookworm-slim@sha256:b1211f6d19afd012477bd34fdcabb6b663d680e0f4b0537da6e6b0fd057a3ec3 AS websocket-base
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS websocket-base
 # `websocat` is statically linked: it needs nothing to be installed, and is
 # added with its checksum, rather than downloaded with a tool that has to be
 # installed first.
