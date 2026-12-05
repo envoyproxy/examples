@@ -41,13 +41,13 @@ This is enabled by setting the OAuth configuration
 :ref:`forward_bearer_token <envoy_v3_api_field_extensions.filters.http.oauth2.v3.OAuth2Config.forward_bearer_token>`
 to ``true``
 
-.. literalinclude:: _include/single-page-app/envoy.yml
-   :language: yaml
-   :lines: 35-39
-   :linenos:
-   :lineno-start: 35
-   :emphasize-lines: 3
-   :caption: :download:`envoy.yml <_include/single-page-app/envoy.yml>`
+.. yamlinclude:: _include/single-page-app/envoy.yml
+    :path:
+       static_resources.listeners[name=dev]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.http_filters[name=envoy.filters.http.oauth2]
+       typed_config.config.forward_bearer_token
 
 .. warning::
    Setting
@@ -163,52 +163,52 @@ This ignores all paths for OAuth other than:
 - ``/login``
 - ``/logout``.
 
-.. literalinclude:: _include/single-page-app/envoy.yml
-   :language: yaml
-   :lines: 36-46
-   :linenos:
-   :lineno-start: 36
-   :emphasize-lines: 3-9
-   :caption: :download:`envoy.yml <_include/single-page-app/envoy.yml>`
+.. yamlinclude:: _include/single-page-app/envoy.yml
+    :path:
+       static_resources.listeners[name=dev]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.http_filters[name=envoy.filters.http.oauth2]
+       typed_config.config.pass_through_matcher
 
 When a user clicks ``login`` the app initiates the OAuth flow by calling the ``/login`` path in Envoy.
 
 This redirects the user to the OAuth provider for authorization/authentication with a further redirect link:
 
-.. literalinclude:: _include/single-page-app/envoy.yml
-   :language: yaml
-   :lines: 33-38
-   :linenos:
-   :lineno-start: 33
-   :emphasize-lines: 3-4
-   :caption: :download:`envoy.yml <_include/single-page-app/envoy.yml>`
+.. yamlinclude:: _include/single-page-app/envoy.yml
+    :path:
+       static_resources.listeners[name=dev]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.http_filters[name=envoy.filters.http.oauth2]
+       typed_config.config.authorization_endpoint
 
 On successful authorization/authentication the user is redirected back via this link to the app with the necessary OAuth
 `authorization code <oauth-auth-code_>`__ to proceed:
 
-.. literalinclude:: _include/single-page-app/envoy.yml
-   :language: yaml
-   :lines: 43-49
-   :linenos:
-   :lineno-start: 43
-   :emphasize-lines: 3-5
-   :caption: :download:`envoy.yml <_include/single-page-app/envoy.yml>`
+.. yamlinclude:: _include/single-page-app/envoy.yml
+    :path:
+       static_resources.listeners[name=dev]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.http_filters[name=envoy.filters.http.oauth2]
+       typed_config.config.redirect_path_matcher
 
 Envoy then uses this authorization code with its client secret to confirm authorization and obtain an access token for the user:
 
-.. literalinclude:: _include/single-page-app/envoy.yml
-   :language: yaml
-   :lines: 49-60
-   :linenos:
-   :lineno-start: 49
-   :emphasize-lines: 3-9
-   :caption: :download:`envoy.yml <_include/single-page-app/envoy.yml>`
+.. yamlinclude:: _include/single-page-app/envoy.yml
+    :path:
+       static_resources.listeners[name=dev]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.http_filters[name=envoy.filters.http.oauth2]
+       typed_config.config.credentials
+    :emphasize:
+       client_id
+       token_secret
 
-.. literalinclude:: _include/single-page-app/secrets/myhub-token-secret.yml
-   :language: yaml
-   :linenos:
-   :emphasize-lines: 6
-   :caption: :download:`myhub-token-secret.yml <_include/single-page-app/secrets/myhub-token-secret.yml>`
+.. yamlinclude:: _include/single-page-app/secrets/myhub-token-secret.yml
+    :emphasize: resources[name=token].generic_secret.secret.inline_string
 
 Once logged in, you should be able to make queries to the API using the OAuth credentials:
 
@@ -235,13 +235,13 @@ Once logged in, you should be able to make queries to the API using the OAuth cr
    This can be resolved by setting
    :ref:`default_expires_in <envoy_v3_api_field_extensions.filters.http.oauth2.v3.OAuth2Config.default_expires_in>`:
 
-   .. literalinclude:: _include/single-page-app/envoy.yml
-      :language: yaml
-      :lines: 32-36
-      :linenos:
-      :lineno-start: 32
-      :emphasize-lines: 3
-      :caption: :download:`envoy.yml <_include/single-page-app/envoy.yml>`
+   .. yamlinclude:: _include/single-page-app/envoy.yml
+       :path:
+          static_resources.listeners[name=dev]
+          filter_chains[0]
+          filters[name=envoy.filters.network.http_connection_manager]
+          typed_config.http_filters[name=envoy.filters.http.oauth2]
+          typed_config.config.default_expires_in
 
 .. _install_sandboxes_single_page_app_step_api:
 
@@ -257,13 +257,13 @@ is set, and so Envoy also passes the acquired access token back to the user as a
 
 This cookie is then passed through Envoy in any subsequent requests to the proxied Myhub API:
 
-.. literalinclude:: _include/single-page-app/envoy.yml
-   :language: yaml
-   :lines: 75-88
-   :linenos:
-   :lineno-start: 75
-   :emphasize-lines: 3-9
-   :caption: :download:`envoy.yml <_include/single-page-app/envoy.yml>`
+.. yamlinclude:: _include/single-page-app/envoy.yml
+    :path:
+       static_resources.listeners[name=dev]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.route_config.virtual_hosts[name=web].routes[0]
+    :emphasize: route
 
 .. _install_sandboxes_single_page_app_step_reload:
 
@@ -286,13 +286,12 @@ the browser.
 This is enabled in Envoy by allowing the proxied connection to the `Vite <vite_>`__
 development backend to be "upgraded" to use Websockets:
 
-.. literalinclude:: _include/single-page-app/envoy.yml
-   :language: yaml
-   :lines: 21-26
-   :linenos:
-   :lineno-start: 21
-   :emphasize-lines: 3-4
-   :caption: :download:`envoy.yml <_include/single-page-app/envoy.yml>`
+.. yamlinclude:: _include/single-page-app/envoy.yml
+    :path:
+       static_resources.listeners[name=dev]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.upgrade_configs
 
 You can view the logs for the development server with:
 
@@ -327,13 +326,13 @@ Step 7: Log out of the app
 On signing out, the app makes a request to Envoy's configured
 :ref:`signout_path <envoy_v3_api_field_extensions.filters.http.oauth2.v3.OAuth2Config.signout_path>`:
 
-.. literalinclude:: _include/single-page-app/envoy.yml
-   :language: yaml
-   :lines: 46-52
-   :linenos:
-   :lineno-start: 46
-   :emphasize-lines: 3-5
-   :caption: :download:`envoy.yml <_include/single-page-app/envoy.yml>`
+.. yamlinclude:: _include/single-page-app/envoy.yml
+    :path:
+       static_resources.listeners[name=dev]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.http_filters[name=envoy.filters.http.oauth2]
+       typed_config.config.signout_path
 
 This clears the cookies and the credentials stored by Envoy before returning the user to the app home page.
 
