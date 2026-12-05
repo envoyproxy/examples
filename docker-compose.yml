@@ -75,7 +75,7 @@ services:
     - -c
     - |
       # A cached pass is only for the Envoy images that it was run with
-      ENVOY_FLAGS="$$(tools/envoy_flags.sh)" || exit 1
+      ENVOY_FLAGS="$$(_tools/envoy_flags.sh)" || exit 1
       bazel test ${BAZEL_BUILD_EXTRA_OPTIONS} $$ENVOY_FLAGS --config=examples --keep_going --test_output=errors //:verify_examples
 
   html:

@@ -1,7 +1,7 @@
 name: Stress
 
 # Runs the examples repeatedly, and under deliberate contention, to find the
-# flakes that otherwise only show up now and then (see tools/stress.sh).
+# flakes that otherwise only show up now and then (see _tools/stress.sh).
 
 permissions:
   contents: read
@@ -31,7 +31,7 @@ on:
         default: ""
   pull_request:
     paths:
-    - tools/stress*.sh
+    - _tools/stress*.sh
     - .github/workflows/stress.yml
     - .github/workflows/_verify_examples.yml
 
