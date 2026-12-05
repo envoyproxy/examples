@@ -1,4 +1,4 @@
-import {useContext, useState} from "react"
+import {use, useState} from "react"
 import {FiChevronDown} from 'react-icons/fi';
 import {
   Button,
@@ -118,7 +118,7 @@ export const UserMenuDropdown = (props: IUserMenuProps) => {
 }
 
 export const UserMenu = () => {
-  const {state, dispatch} = useContext(AuthContext) as TAuthContext
+  const {state, dispatch} = use(AuthContext) as TAuthContext
   const {authenticating, isLoggedIn, provider, user} = state
   const authProvider = AuthProviders[provider]
   const handleLogin = async () => {

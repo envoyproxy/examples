@@ -1,11 +1,11 @@
-import {useEffect, useContext} from "react"
+import {use, useEffect} from "react"
 import {Navigate} from "react-router"
 import {AuthContext} from "../context"
 import {TAuthContext} from "../@types/app"
 import Home from "./Home"
 
 export default function Auth() {
-  const {dispatch, state} = useContext(AuthContext) as TAuthContext
+  const {dispatch, state} = use(AuthContext) as TAuthContext
   useEffect(() => {
     if (!state.isLoggedIn) {
       // We cannot login here as Envoy requires a request be made after

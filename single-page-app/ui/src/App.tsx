@@ -28,12 +28,12 @@ function App() {
   const [dataState, dataDispatch] = useReducer(dataReducer, dataInitialState)
   return (
     <ChakraProvider value={system}>
-      <AuthContext.Provider
+      <AuthContext
         value={{
           state: userState,
           dispatch: userDispatch
         }}>
-        <DataContext.Provider
+        <DataContext
           value={{
             state: dataState,
             dispatch: dataDispatch
@@ -54,8 +54,8 @@ function App() {
                 element={<Home />}/>
             </Routes>
           </Router>
-        </DataContext.Provider>
-      </AuthContext.Provider>
+        </DataContext>
+      </AuthContext>
     </ChakraProvider>
   )
 }

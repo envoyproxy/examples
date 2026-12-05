@@ -13,7 +13,6 @@
 !\.coveragerc
 !\.devcontainer
 !\.dockerignore
-!\.eslintrc.yml
 !\.flake8
 !\.gitattributes
 !\.github
