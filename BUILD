@@ -4,6 +4,7 @@ load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@bazel_skylib//rules:common_settings.bzl", "repeatable_string_flag", "string_flag")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
 load("@rules_pkg//pkg:pkg.bzl", "pkg_tar")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//:examples.bzl", "envoy_examples", "envoy_settings", "example_files")
 load("//:examples_test.bzl", "example_exclusion_test_suite")
@@ -144,6 +145,7 @@ example_files(
         "@envoy-example-filter-cc//:example.rst",
         "@envoy-example-wasm-cc//:example.rst",
     ],
+    visibility = ["//_docs:__pkg__"],
 )
 
 pkg_files(
@@ -153,30 +155,22 @@ pkg_files(
     strip_prefix = "/",
 )
 
+sh_binary(
+    name = "docs_rst_tool",
+    srcs = ["tools/docs_rst.sh"],
+    visibility = ["//_docs:__pkg__"],
+)
+
 genrule(
     name = "examples_docs",
     srcs = [":docs_rst"],
     outs = ["examples_docs.tar.gz"],
     cmd = """
     TEMP=$$(mktemp -d)
-    for location in $(locations :docs_rst); do
-        if [[ "$$location" == *filter-cc* ]]; then
-            example="filter-cc"
-        elif [[ "$$location" == *wasm-cc* ]]; then
-            example="wasm-cc"
-        else
-            example="$$(basename "$$(dirname "$$location")")"
-        fi
-        cp -aL "$$location" "$${TEMP}/$${example}.rst"
-        echo "    $${example}" >> "$${TEMP}/_toctree.rst"
-    done
-    echo ".. toctree::" > "$${TEMP}/toctree.rst"
-    echo "    :maxdepth: 1" >> "$${TEMP}/toctree.rst"
-    echo "" >> "$${TEMP}/toctree.rst"
-    cat "$${TEMP}/_toctree.rst" | sort >> "$${TEMP}/toctree.rst"
-    rm "$${TEMP}/_toctree.rst"
+    $(location :docs_rst_tool) $(locations :docs_rst) "$$TEMP"
     tar chzf $@ -C $${TEMP} .
     """,
+    tools = [":docs_rst_tool"],
 )
 
 filegroup(
@@ -206,6 +200,7 @@ example_files(
             "win32*",
         ],
     ),
+    visibility = ["//_docs:__pkg__"],
 )
 
 pkg_tar(
