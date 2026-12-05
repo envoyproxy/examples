@@ -152,7 +152,7 @@ if retry 2 false 2> /dev/null; then fail "retry passed a command that always fai
     cd "$work"
     # shellcheck disable=SC2317
     compose () {
-        echo '{"services":{"proxy":{"build":{"context":"."}},"envoy":{"build":{"context":".","dockerfile":"../shared/envoy/Dockerfile"}},"other":{"image":"x"}}}'
+        echo '{"services":{"proxy":{"build":{"context":"."}},"envoy":{"build":{"context":".","dockerfile":"../_shared/envoy/Dockerfile"}},"other":{"image":"x"}}}'
     }
     cat > build-cache.env <<'ENV'
 EXAMPLES_BUILD_CACHE_FROM=gha

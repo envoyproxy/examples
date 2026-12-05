@@ -3,7 +3,7 @@ services:
   envoy-stats:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       target: envoy-admin
       args:
         ENVOY_ADMIN_PORT: 9901
@@ -17,5 +17,5 @@ services:
 
   service:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-data-service

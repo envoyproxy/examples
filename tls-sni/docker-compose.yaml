@@ -7,7 +7,7 @@ services:
     - service-https
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       target: envoy-certs
     ports:
     - "${PORT_PROXY:-10000}:10000"
@@ -17,7 +17,7 @@ services:
     - proxy
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       target: envoy-certs
       args:
         ENVOY_CONFIG: envoy-client.yaml
@@ -26,7 +26,7 @@ services:
 
   service-http0:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service-http0
       ECHO_HTTP_HOST: 0.0.0.0
@@ -34,7 +34,7 @@ services:
 
   service-http1:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service-http1
       ECHO_HTTP_HOST: 0.0.0.0
@@ -42,7 +42,7 @@ services:
 
   service-https:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service-https
       ECHO_HTTPS_HOST: 0.0.0.0

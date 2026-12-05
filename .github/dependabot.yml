@@ -40,7 +40,7 @@ updates:
     time: "06:00"
 
 - package-ecosystem: "pip"
-  directory: "/shared/python/aiohttp"
+  directory: "/_shared/python/aiohttp"
   groups:
     examples-shared-python:
       patterns:
@@ -50,7 +50,7 @@ updates:
     time: "06:00"
 
 - package-ecosystem: "pip"
-  directory: "/shared/python/postgres"
+  directory: "/_shared/python/postgres"
   groups:
     examples-postgres:
       patterns:
@@ -176,19 +176,19 @@ updates:
     time: "06:00"
 
 - package-ecosystem: "docker"
-  directory: "/shared/build"
+  directory: "/_shared/build"
   schedule:
     interval: daily
     time: "06:00"
 
 - package-ecosystem: "docker"
-  directory: "/shared/echo"
+  directory: "/_shared/echo"
   schedule:
     interval: daily
     time: "06:00"
 
 - package-ecosystem: "cargo"
-  directory: "/shared/echo"
+  directory: "/_shared/echo"
   groups:
     examples-shared-echo:
       patterns:
@@ -198,43 +198,43 @@ updates:
     time: "06:00"
 
 - package-ecosystem: "docker"
-  directory: "/shared/envoy"
+  directory: "/_shared/envoy"
   schedule:
     interval: daily
     time: "06:00"
 
 - package-ecosystem: "docker"
-  directory: "/shared/golang"
+  directory: "/_shared/golang"
   schedule:
     interval: daily
     time: "06:00"
 
 - package-ecosystem: "docker"
-  directory: "/shared/jaeger"
+  directory: "/_shared/jaeger"
   schedule:
     interval: daily
     time: "06:00"
 
 - package-ecosystem: "docker"
-  directory: "/shared/node"
+  directory: "/_shared/node"
   schedule:
     interval: daily
     time: "06:00"
 
 - package-ecosystem: "docker"
-  directory: "/shared/postgres"
+  directory: "/_shared/postgres"
   schedule:
     interval: daily
     time: "06:00"
 
 - package-ecosystem: "docker"
-  directory: "/shared/python"
+  directory: "/_shared/python"
   schedule:
     interval: daily
     time: "06:00"
 
 - package-ecosystem: "docker"
-  directory: "/shared/websocket"
+  directory: "/_shared/websocket"
   schedule:
     interval: daily
     time: "06:00"

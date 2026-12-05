@@ -4,7 +4,7 @@ services:
   front-envoy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
     depends_on:
       service1:
         condition: service_healthy
@@ -17,7 +17,7 @@ services:
 
   service1:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-tracing-service3
     volumes:
     - ./service1-envoy-jaeger.yaml:/etc/service-envoy.yaml
@@ -26,7 +26,7 @@ services:
 
   service2:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-tracing-service3
     volumes:
     - ./service2-envoy-jaeger.yaml:/etc/service-envoy.yaml
@@ -36,7 +36,7 @@ services:
   jaeger:
     build:
       context: .
-      dockerfile: ../shared/jaeger/Dockerfile
+      dockerfile: ../_shared/jaeger/Dockerfile
     environment:
     - COLLECTOR_ZIPKIN_HOST_PORT=9411
     ports:

@@ -3,7 +3,7 @@ services:
     user: ${UID:-1000}:${GID:-1000}
     build:
       context: simple
-      dockerfile: ../../shared/golang/Dockerfile
+      dockerfile: ../../_shared/golang/Dockerfile
       target: golang-base
     command: >
       bash -c "

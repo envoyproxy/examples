@@ -86,7 +86,7 @@ def envoy_examples(examples):
     native.filegroup(
         name = "shared_files",
         srcs = native.glob(
-            ["shared/**/*"],
+            ["_shared/**/*"],
             exclude = [
                 "**/*~",
                 "**/.*",

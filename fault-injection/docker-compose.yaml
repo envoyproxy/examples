@@ -2,7 +2,7 @@ services:
   envoy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       target: envoy-fault-injection
     ports:
     - "${PORT_PROXY:-9211}:9211"
@@ -11,7 +11,7 @@ services:
 
   backend:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
 
 volumes:
   runtime:

@@ -3,7 +3,7 @@ services:
   proxy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
     depends_on:
     - service1
     - service2
@@ -18,21 +18,21 @@ services:
   service1:
     image: ${COMPOSE_PROJECT_NAME}-echo
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service1
 
   service2:
     image: ${COMPOSE_PROJECT_NAME}-echo
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service2
 
   go-control-plane:
     build:
       context: .
-      dockerfile: ../shared/golang/Dockerfile
+      dockerfile: ../_shared/golang/Dockerfile
       target: golang-control-plane
     command: /usr/local/bin/example
     healthcheck:

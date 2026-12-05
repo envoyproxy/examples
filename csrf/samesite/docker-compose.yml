@@ -3,7 +3,7 @@ services:
   front-envoy:
     build:
       context: .
-      dockerfile: ../../shared/envoy/Dockerfile
+      dockerfile: ../../_shared/envoy/Dockerfile
     depends_on:
       service:
         condition: service_healthy
@@ -13,7 +13,7 @@ services:
 
   service:
     build:
-      context: ../../shared/python
+      context: ../../_shared/python
       target: aiohttp-service
     volumes:
     - ./service.py:/code/service.py

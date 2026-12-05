@@ -5,7 +5,7 @@ services:
     - service-http
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: ./envoy-https-http.yaml
     ports:
@@ -16,7 +16,7 @@ services:
     - service-https
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: ./envoy-https-https.yaml
     ports:
@@ -27,7 +27,7 @@ services:
     - service-https
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: ./envoy-http-https.yaml
     ports:
@@ -38,7 +38,7 @@ services:
     - service-https
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: ./envoy-https-passthrough.yaml
     ports:
@@ -46,7 +46,7 @@ services:
 
   service-http:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service-http
       ECHO_HTTP_HOST: 0.0.0.0
@@ -54,7 +54,7 @@ services:
 
   service-https:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service-https
       ECHO_HTTPS_HOST: 0.0.0.0

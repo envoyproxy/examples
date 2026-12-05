@@ -1,7 +1,7 @@
 services:
   filter_build:
     build:
-      context: ../shared/build
+      context: ../_shared/build
     command:
     - bash
     - -c
@@ -18,12 +18,12 @@ services:
     volumes:
     - ${ENVOY_EXAMPLES_CACHE_DIR:-${HOME}/.cache/envoy/examples}:/home/envoybuild/.cache
     - ..:/source
-    - ../shared/build/entrypoint-extra.sh:/entrypoint-extra.sh
+    - ../_shared/build/entrypoint-extra.sh:/entrypoint-extra.sh
     - ./bin:/output
 
   filter_test:
     build:
-      context: ../shared/build
+      context: ../_shared/build
     command:
     - bash
     - -c
@@ -39,5 +39,5 @@ services:
     volumes:
     - ${ENVOY_EXAMPLES_CACHE_DIR:-${HOME}/.cache/envoy/examples}:/home/envoybuild/.cache
     - ..:/source
-    - ../shared/build/entrypoint-extra.sh:/entrypoint-extra.sh
+    - ../_shared/build/entrypoint-extra.sh:/entrypoint-extra.sh
     - ./bin:/output

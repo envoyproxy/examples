@@ -3,7 +3,7 @@ services:
   envoy-front-proxy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
     ports:
     - "${PORT_PROXY:-10000}:10000"
     depends_on:
@@ -18,28 +18,28 @@ services:
 
   service1:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-tracing-service
     environment:
     - SERVICE_NAME=1
 
   service1-mirror:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-tracing-service
     environment:
     - SERVICE_NAME=1
 
   service2:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-tracing-service
     environment:
     - SERVICE_NAME=2
 
   service2-mirror:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-tracing-service
     environment:
     - SERVICE_NAME=2

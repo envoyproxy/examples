@@ -3,7 +3,7 @@ services:
   envoy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
     ports:
     - "${PORT_PROXY0:-80}:80"
     - "${PORT_PROXY1:-81}:80"
@@ -16,13 +16,13 @@ services:
 
   http_service:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-tracing-service
 
   lrs_server:
     build:
       context: .
-      dockerfile: ../shared/golang/Dockerfile
+      dockerfile: ../_shared/golang/Dockerfile
       target: golang-lrs
     volumes:
     - /go/src/github.com/envoyproxy/envoy/examples/load-reporting-service

@@ -3,7 +3,7 @@ services:
   responder-envoy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: responder-envoy.yaml
         ENVOY_VERSION: v1.40.2
@@ -14,7 +14,7 @@ services:
   initiator-envoy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: initiator-envoy.yaml
         ENVOY_VERSION: v1.40.2
@@ -29,6 +29,6 @@ services:
   service:
     image: ${COMPOSE_PROJECT_NAME}-echo
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service

@@ -36,7 +36,7 @@ for project in gzip_a gzip_b; do
     if [[ -n "${1:-}" ]]; then
         tar xf "$1" -C "$work/$project"
     else
-        cp -a "$root/gzip" "$root/shared" "$root/verify-common.sh" "$work/$project/"
+        cp -a "$root/gzip" "$root/_shared" "$root/verify-common.sh" "$work/$project/"
     fi
     (
         cd "$work/$project/gzip"

@@ -3,7 +3,7 @@ services:
   client-envoy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
     ports:
     - "${PORT_PROXY:-3000}:3000"
     - "${PORT_ADMIN:-8001}:8001"
@@ -19,7 +19,7 @@ services:
 
   backend-local-1:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - ./service.py:/code/service.py
@@ -28,7 +28,7 @@ services:
 
   backend-local-2:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - ./service.py:/code/service.py
@@ -37,7 +37,7 @@ services:
 
   backend-remote-1:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - ./service.py:/code/service.py
@@ -46,7 +46,7 @@ services:
 
   backend-remote-2:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - ./service.py:/code/service.py

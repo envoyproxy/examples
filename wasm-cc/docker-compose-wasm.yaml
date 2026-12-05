@@ -1,7 +1,7 @@
 services:
   wasm_compile_update:
     build:
-      context: ../shared/build
+      context: ../_shared/build
     command:
     - bash
     - -c
@@ -19,12 +19,12 @@ services:
     volumes:
     - ${ENVOY_EXAMPLES_CACHE_DIR:-${HOME}/.cache/envoy/examples}:/home/envoybuild/.cache
     - ..:/source
-    - ../shared/build/entrypoint-extra.sh:/entrypoint-extra.sh
+    - ../_shared/build/entrypoint-extra.sh:/entrypoint-extra.sh
     - ./lib:/output
 
   wasm_compile:
     build:
-      context: ../shared/build
+      context: ../_shared/build
     command:
     - bash
     - -c

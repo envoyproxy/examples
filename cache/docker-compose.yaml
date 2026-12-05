@@ -3,7 +3,7 @@ services:
   front-envoy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
     depends_on:
       service1:
         condition: service_healthy
@@ -14,7 +14,7 @@ services:
 
   service1:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - "${CACHE_RESPONSES_YAML:-${PWD}/responses.yaml}:/etc/responses.yaml"
@@ -24,7 +24,7 @@ services:
 
   service2:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - "${CACHE_RESPONSES_YAML:-${PWD}/responses.yaml}:/etc/responses.yaml"
