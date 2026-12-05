@@ -1,4 +1,4 @@
-import React, {useContext} from "react"
+import React, {use} from "react"
 
 import {AuthContext, DataContext} from "./context"
 import {
@@ -17,7 +17,7 @@ export function withAuth<T extends IComponentWithUserProp>(WrappedComponent: Rea
     return (
       <WrappedComponent
         {...(props as TProps)}
-        user={useContext(AuthContext) as TAuthContext} />)
+        user={use(AuthContext) as TAuthContext} />)
   }
   WithAuth.displayName = `WithAuth(${getDisplayName(WrappedComponent)})`
   return WithAuth
@@ -28,7 +28,7 @@ export function withData<T extends IComponentWithDataProp>(WrappedComponent: Rea
     return (
       <WrappedComponent
         {...(props as TProps)}
-        data={useContext(DataContext) as TDataContext} />)
+        data={use(DataContext) as TDataContext} />)
   }
   WithData.displayName = `WithData(${getDisplayName(WrappedComponent)})`
   return WithData

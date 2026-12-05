@@ -50,8 +50,8 @@ class BaseResources<T> extends React.Component<ITableResourceProps<T>, IActionSt
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {rows.map((resource, index: number) => (
-              <Table.Row key={index}>
+            {rows.map((resource) => (
+              <Table.Row key={resource.html_url}>
                 <Row resource={resource as T} />
               </Table.Row>
             ))}

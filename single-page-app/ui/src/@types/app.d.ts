@@ -98,8 +98,7 @@ export type TDataContext = {
 
 // components
 
-interface IHeaderProps {
-}
+type IHeaderProps = Record<string, never>
 
 interface IHomeProps {
   isLoading?: boolean
