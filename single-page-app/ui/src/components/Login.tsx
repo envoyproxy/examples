@@ -1,4 +1,4 @@
-import {useEffect, useContext} from "react"
+import {use, useEffect} from "react"
 import {Navigate} from "react-router"
 import {AuthContext} from "../context"
 import {TAuthContext} from "../@types/app"
@@ -15,7 +15,7 @@ Note: Envoy's oAuth implementation requires that a page be requested *after*
 */
 
 export default function Login() {
-  const {state, dispatch} = useContext(AuthContext) as TAuthContext
+  const {state, dispatch} = use(AuthContext) as TAuthContext
   const {isLoggedIn} = state
   useEffect(() => {
     const {authenticating, failed, isLoggedIn, proxy_url} = state

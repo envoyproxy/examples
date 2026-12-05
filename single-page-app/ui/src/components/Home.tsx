@@ -1,5 +1,5 @@
 import {Tabs, Text} from '@chakra-ui/react'
-import {useContext} from "react"
+import {use} from "react"
 
 import {Toaster} from "./ui/toaster"
 import {AuthContext} from "../context"
@@ -12,7 +12,7 @@ import {RelatedUserTableHeaders, RelatedUserTr} from "./Users"
 import {Resources} from "./Resources"
 
 export const Content = () => {
-  const {state: userState} = useContext(AuthContext) as TAuthContext
+  const {state: userState} = use(AuthContext) as TAuthContext
   const {user} = userState
   if (!userState.isLoggedIn || !user) {
     return <Text>Login to query APIs</Text>
