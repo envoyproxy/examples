@@ -29,8 +29,8 @@ jobs:
       run: |
         cp ../.github/workflows/repo.bazelrc repo.bazelrc
         printf '%s\n' 'common --config=ci' >> repo.bazelrc
-        mkdir -p bazel
-        cp ../.github/workflows/engflow-bazel-credential-helper.sh bazel/
+        mkdir -p .github/workflows
+        cp ../.github/workflows/engflow-bazel-credential-helper.sh .github/workflows/
     - run: |
         docker pull envoyproxy/envoy:dev
         DEV_CONTAINER_ID=$(docker inspect --format='{{.Id}}' envoyproxy/envoy:dev)

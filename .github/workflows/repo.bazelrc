@@ -13,7 +13,7 @@ common:bes --bes_upload_mode=fully_async
 common:bes --nolegacy_important_outputs
 
 common:engflow-common --google_default_credentials=false
-common:engflow-common --credential_helper=*.engflow.com=%workspace%/bazel/engflow-bazel-credential-helper.sh
+common:engflow-common --credential_helper=*.engflow.com=%workspace%/.github/workflows/engflow-bazel-credential-helper.sh
 common:engflow-common --grpc_keepalive_time=60s
 common:engflow-common --grpc_keepalive_timeout=30s
 common:engflow-common --remote_cache_compression

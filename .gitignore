@@ -50,7 +50,7 @@ TAGS
 clang-tidy-fixes.yaml
 clang.bazelrc
 repo.bazelrc
-/*/bazel/engflow-bazel-credential-helper.sh
+/*/.github/workflows/engflow-bazel-credential-helper.sh
 user.bazelrc
 CMakeLists.txt
 cmake-build-debug
