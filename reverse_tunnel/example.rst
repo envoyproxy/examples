@@ -56,9 +56,11 @@ The initiator is configured with :download:`initiator-envoy.yaml </start/sandbox
 Its listener has no port to listen on. Its address is instead resolved by ``envoy.resolvers.reverse_connection``,
 and says who the initiator is, and which cluster to open tunnels to:
 
-.. code-block:: yaml
-
-   address: "rc://downstream-node:downstream-cluster:downstream-tenant@upstream-cluster:1"
+.. yamlinclude:: _include/reverse_tunnel/initiator-envoy.yaml
+    :path:
+       static_resources.listeners[name=reverse_conn_listener]
+       address.socket_address
+    :emphasize: address
 
 That is the initiator's node, cluster and tenant, and then one connection to ``upstream-cluster``, which is the
 responder. The requests that arrive through a tunnel are handled by this listener, which routes them to the
@@ -101,9 +103,11 @@ The responder listens for requests on port ``10000``, and routes them to its rev
 That cluster needs to know which initiator a request is for. Here, a Lua filter takes that from a header of
 the request, either ``x-node-id`` or ``x-cluster-id``, and the cluster is configured to use what it finds:
 
-.. code-block:: yaml
-
-   host_id_format: "%REQ(x-computed-host-id)%"
+.. yamlinclude:: _include/reverse_tunnel/responder-envoy.yaml
+    :path:
+       static_resources.clusters[name=reverse_connection_cluster]
+       cluster_type
+    :emphasize: typed_config.host_id_format
 
 Make a request for the initiator's cluster, and it is answered by the ``service`` behind the initiator:
 

@@ -81,13 +81,12 @@ Step 3: Check the filter has added its header
 The ``sample`` filter is configured in :download:`envoy.yaml <_include/filter-cc/envoy.yaml>`
 to add a ``via: sample-filter`` header to proxied requests:
 
-.. literalinclude:: _include/filter-cc/envoy.yaml
-   :language: yaml
-   :lines: 26-31
-   :lineno-start: 26
-   :emphasize-lines: 2-6
-   :linenos:
-   :caption: :download:`envoy.yaml <_include/filter-cc/envoy.yaml>`
+.. yamlinclude:: _include/filter-cc/envoy.yaml
+    :path:
+       static_resources.listeners[name=listener_0]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.http_filters[name=sample]
 
 As the backend service echos the request it receives, the header added by the filter
 should be visible in the response body:

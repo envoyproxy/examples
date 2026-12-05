@@ -82,11 +82,13 @@ In order for Envoy to terminate the WebSocket connection, the
 in :ref:`HttpConnectionManager <envoy_v3_api_msg_extensions.filters.network.http_connection_manager.v3.HttpConnectionManager>`
 must be set, as can be seen in the provided :download:`ws -> ws configuration <_include/websocket/envoy-ws.yaml>`:
 
-.. literalinclude:: _include/websocket/envoy-ws.yaml
-   :language: yaml
-   :lines: 1-29
-   :linenos:
-   :emphasize-lines: 13-14
+.. yamlinclude:: _include/websocket/envoy-ws.yaml
+    :path:
+       static_resources.listeners[0]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config
+    :emphasize: upgrade_configs
 
 You can start an interactive session with the socket as follows:
 
@@ -111,12 +113,13 @@ In order for Envoy to terminate the WebSocket connection, the
 in :ref:`RouteAction <envoy_v3_api_msg_config.route.v3.RouteAction>`
 must be set, as can be seen in the provided :download:`ws -> ws configuration <_include/websocket/envoy-ws-route.yaml>`:
 
-.. literalinclude:: _include/websocket/envoy-ws-route.yaml
-   :language: yaml
-   :lines: 19-25
-   :linenos:
-   :emphasize-lines: 6-7
-   :caption: :download:`envoy-ws-route.yaml <_include/websocket/envoy-ws-route.yaml>`
+.. yamlinclude:: _include/websocket/envoy-ws-route.yaml
+    :path:
+       static_resources.listeners[0]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.route_config.virtual_hosts[name=app-ws].routes[0]
+    :emphasize: route.upgrade_configs
 
 You can start an interactive session with the socket as follows:
 

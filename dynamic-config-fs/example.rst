@@ -87,12 +87,11 @@ The example setup provides Envoy with two dynamic configuration files:
 Edit ``cds.yaml`` inside the container and change the cluster address
 from ``service1`` to ``service2``:
 
-.. literalinclude:: /start/sandboxes/_include/dynamic-config-fs/configs/cds.yaml
-   :language: yaml
-   :linenos:
-   :lines: 6-13
-   :lineno-start: 6
-   :emphasize-lines: 7
+.. yamlinclude:: /start/sandboxes/_include/dynamic-config-fs/configs/cds.yaml
+    :path: resources[name=example_proxy_cluster].load_assignment
+    :emphasize:
+       endpoints[0].lb_endpoints[0]
+          endpoint.address.socket_address.address
 
 You can do this using ``sed`` inside the container:
 
