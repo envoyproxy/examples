@@ -3,7 +3,7 @@ services:
   proxy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       target: envoy-admin
       args:
         ENVOY_ADMIN_PORT: 9901
@@ -20,21 +20,21 @@ services:
 
   openai:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - ./mocks/openai.py:/code/service.py
 
   anthropic:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - ./mocks/anthropic.py:/code/service.py
 
   gemini:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - ./mocks/gemini.py:/code/service.py

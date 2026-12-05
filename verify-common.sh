@@ -315,7 +315,7 @@ override_envoy_version () {
                 # if that is asked for.
                 def envoy:
                     $cache_envoy == ""
-                    and ((.value.build.dockerfile // "") | endswith("shared/envoy/Dockerfile"));
+                    and ((.value.build.dockerfile // "") | endswith("_shared/envoy/Dockerfile"));
                 # The images are not the same for each version of Envoy that the
                 # examples are run with, so each has its own.
                 def id($service):

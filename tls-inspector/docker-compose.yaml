@@ -3,7 +3,7 @@ services:
   tls-inspector:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
     depends_on:
       service-https0:
         condition: service_started
@@ -17,7 +17,7 @@ services:
 
   service-https0:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service-https0
       ECHO_HTTPS_HOST: 0.0.0.0
@@ -27,7 +27,7 @@ services:
 
   service-https1:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service-https1
       ECHO_HTTPS_HOST: 0.0.0.0
@@ -37,7 +37,7 @@ services:
 
   service-http:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo
     environment:
       ECHO_HOSTNAME: service-http
       ECHO_HTTP_HOST: 0.0.0.0

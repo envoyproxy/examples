@@ -4,13 +4,13 @@ services:
   grpc-server:
     build:
       context: server
-      dockerfile: ../../shared/golang/Dockerfile
+      dockerfile: ../../_shared/golang/Dockerfile
       target: golang-grpc-server
 
   grpc-server-proxy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: ./server/envoy-proxy.yaml
 
@@ -18,7 +18,7 @@ services:
   grpc-client:
     build:
       context: client
-      dockerfile: ../../shared/python/Dockerfile
+      dockerfile: ../../_shared/python/Dockerfile
       target: python-grpc-client
       args:
         PYTHON_REQUIREMENTS_FILE: requirements.txt
@@ -29,6 +29,6 @@ services:
   grpc-client-proxy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: ./client/envoy-proxy.yaml

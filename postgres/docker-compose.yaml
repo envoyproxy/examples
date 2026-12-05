@@ -3,7 +3,7 @@ services:
   proxy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_VARIANT: contrib
     ports:
@@ -11,7 +11,7 @@ services:
 
   postgres:
     build:
-      context: ../shared/postgres
+      context: ../_shared/postgres
     environment:
       # WARNING! Do not use it on production environments because this will
       #          allow anyone with access to the Postgres port to access your

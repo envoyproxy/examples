@@ -3,7 +3,7 @@ services:
   proxy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       target: envoy-admin
       args:
         ENVOY_ADMIN_PORT: 9901
@@ -16,7 +16,7 @@ services:
 
   rest:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - ./mocks/rest.py:/code/service.py

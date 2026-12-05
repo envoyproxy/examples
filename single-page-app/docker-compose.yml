@@ -1,7 +1,7 @@
 services:
   ui:
     build:
-      context: ../shared/node
+      context: ../_shared/node
       target: yarn-routed
       additional_contexts:
         app-deps-src: ./ui
@@ -22,7 +22,7 @@ services:
         condition: service_started
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       target: envoy-shell
       args:
         ENVOY_CONFIG: ${ENVOY_CONFIG:-envoy.yml}
@@ -57,7 +57,7 @@ services:
 
   myhub:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
       args:
         SERVICE_PORT: 7000
@@ -75,7 +75,7 @@ services:
 
   myhub-api:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
       args:
         SERVICE_PORT: 7000

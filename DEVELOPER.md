@@ -285,7 +285,7 @@ The `requirements.txt` will also need to be added to `.github/dependabot.yaml`.
 
 There are shared `Dockerfile` resources available for use in building an example.
 
-Please see the `examples/shared` folder.
+Please see the `examples/_shared` folder.
 
 ## Sandbox configuration tests
 

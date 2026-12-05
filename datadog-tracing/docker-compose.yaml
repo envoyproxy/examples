@@ -2,7 +2,7 @@ services:
   envoy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
     depends_on:
     - dd-agent
     - http

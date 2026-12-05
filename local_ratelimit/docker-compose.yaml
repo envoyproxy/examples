@@ -2,7 +2,7 @@ services:
   envoy-stat:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
     ports:
     - "${PORT_PROXY:-10000}:10000"
     - "${PORT_STATS0:-9901}:9901"
@@ -10,4 +10,4 @@ services:
 
   service:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo

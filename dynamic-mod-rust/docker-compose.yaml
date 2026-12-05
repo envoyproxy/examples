@@ -11,4 +11,4 @@ services:
 
   web_service:
     build:
-      context: ../shared/echo
+      context: ../_shared/echo

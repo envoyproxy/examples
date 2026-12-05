@@ -3,7 +3,7 @@ services:
   proxy-frontend:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
     networks:
       edge:
     depends_on:
@@ -14,7 +14,7 @@ services:
 
   app:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-postgres-service
     depends_on:
       proxy-postgres-frontend:
@@ -28,7 +28,7 @@ services:
   proxy-postgres-frontend:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       target: envoy-double-proxy-frontend
       args:
         ENVOY_CONFIG: envoy-frontend.yaml
@@ -44,7 +44,7 @@ services:
   proxy-postgres-backend:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       target: envoy-double-proxy-backend
       args:
         ENVOY_CONFIG: envoy-backend.yaml
@@ -59,7 +59,7 @@ services:
 
   postgres:
     build:
-      context: ../shared/postgres
+      context: ../_shared/postgres
     networks:
       postgres-backend:
     environment:

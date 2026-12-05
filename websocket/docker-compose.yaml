@@ -3,7 +3,7 @@ services:
   client-ws:
     build:
       context: .
-      dockerfile: ../shared/websocket/Dockerfile
+      dockerfile: ../_shared/websocket/Dockerfile
       target: websocket-client
     network_mode: host
     restart: "no"
@@ -13,7 +13,7 @@ services:
   proxy-ws:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: ./envoy-ws.yaml
     ports:
@@ -22,7 +22,7 @@ services:
   proxy-ws-route:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: ./envoy-ws-route.yaml
     ports:
@@ -31,7 +31,7 @@ services:
   proxy-wss-wss:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: ./envoy-wss.yaml
     ports:
@@ -40,7 +40,7 @@ services:
   proxy-wss-passthrough:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       args:
         ENVOY_CONFIG: ./envoy-wss-passthrough.yaml
     ports:
@@ -49,14 +49,14 @@ services:
   service-ws:
     build:
       context: .
-      dockerfile: ../shared/websocket/Dockerfile
+      dockerfile: ../_shared/websocket/Dockerfile
     hostname: service-ws
     command: -E ws-listen:0.0.0.0:80 literalreply:'[ws] HELO'
 
   service-wss:
     build:
       context: .
-      dockerfile: ../shared/websocket/Dockerfile
+      dockerfile: ../_shared/websocket/Dockerfile
     hostname: service-wss
     command: wss-listen:0.0.0.0:443 literalreply:"[wss] HELO" --pkcs12-der /certs/output.pkcs12
     volumes:

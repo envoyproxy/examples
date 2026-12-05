@@ -13,13 +13,13 @@
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENVOY_IMAGE="${ENVOY_IMAGE:-envoyproxy/envoy}"
 ENVOY_VERSION="${ENVOY_VERSION:-}"
-DEFAULT_VERSION="$(sed -n 's/^ARG ENVOY_VERSION=//p' "${ROOT}/shared/envoy/Dockerfile")"
+DEFAULT_VERSION="$(sed -n 's/^ARG ENVOY_VERSION=//p' "${ROOT}/_shared/envoy/Dockerfile")"
 VARIANTS=("" distroless- contrib- contrib-distroless-)
 
 version="${ENVOY_VERSION:-${DEFAULT_VERSION}}"
 
 if [[ -z "$version" ]]; then
-    echo "ERROR: no default ENVOY_VERSION in shared/envoy/Dockerfile" >&2
+    echo "ERROR: no default ENVOY_VERSION in _shared/envoy/Dockerfile" >&2
     exit 1
 fi
 

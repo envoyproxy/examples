@@ -3,7 +3,7 @@ services:
   front-envoy:
     build:
       context: .
-      dockerfile: ../shared/envoy/Dockerfile
+      dockerfile: ../_shared/envoy/Dockerfile
       target: envoy-ext_authz
       args:
         ENVOY_CONFIG: config/http-service.yaml
@@ -18,7 +18,7 @@ services:
   ext_authz-http-service:
     build:
       context: ./auth
-      dockerfile: ../../shared/node/Dockerfile
+      dockerfile: ../../_shared/node/Dockerfile
       target: node-http-auth
     volumes:
     - ./users.json:/etc/users.json
@@ -28,7 +28,7 @@ services:
   ext_authz-grpc-service:
     build:
       context: auth
-      dockerfile: ../../shared/golang/Dockerfile
+      dockerfile: ../../_shared/golang/Dockerfile
       target: golang-grpc-auth
     volumes:
     - ./users.json:/etc/users.json
@@ -47,7 +47,7 @@ services:
 
   upstream-service:
     build:
-      context: ../shared/python
+      context: ../_shared/python
       target: aiohttp-service
     volumes:
     - ./upstream/service/service.py:/code/service.py
