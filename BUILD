@@ -157,7 +157,7 @@ pkg_files(
 
 sh_binary(
     name = "docs_rst_tool",
-    srcs = ["tools/docs_rst.sh"],
+    srcs = ["_tools/docs_rst.sh"],
     visibility = ["//_docs:__pkg__"],
 )
 
@@ -235,7 +235,7 @@ yq(
 jq(
     name = "lint_ports_check",
     srcs = [":compose_ports_json"],
-    filter_file = "tools/lint_ports.jq",
+    filter_file = "_tools/lint_ports.jq",
 )
 
 build_test(
@@ -246,7 +246,7 @@ build_test(
 sh_test(
     name = "port_collision_test",
     timeout = "long",
-    srcs = ["tools/port_collision_test.sh"],
+    srcs = ["_tools/port_collision_test.sh"],
     args = [
         "$(location :gzip_dir)",
         "$(rootpath :envoy_settings)",
@@ -266,11 +266,11 @@ sh_test(
 
 sh_test(
     name = "port_harness_test",
-    srcs = ["tools/port_harness_test.sh"],
+    srcs = ["_tools/port_harness_test.sh"],
     args = ["$(location :compose_ports_json)"],
     data = [
-        "tools/check_port_manifests.sh",
-        "tools/lint_ports.jq",
+        "_tools/check_port_manifests.sh",
+        "_tools/lint_ports.jq",
         "verify-common.sh",
         ":compose_ports_json",
     ],

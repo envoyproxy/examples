@@ -8,7 +8,7 @@
 #
 # The examples that have none are printed, and it fails if there are any.
 #
-#   GH_TOKEN=... ENVOY_VERSION=... tools/build_cache_written.sh <repository> <ref> <example>...
+#   GH_TOKEN=... ENVOY_VERSION=... _tools/build_cache_written.sh <repository> <ref> <example>...
 
 repository="$1"
 ref="$2"

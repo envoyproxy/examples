@@ -11,7 +11,7 @@ on:
       envoy-version:
         type: string
         default: ""
-      # Run tools/stress.sh in place of the normal verification
+      # Run _tools/stress.sh in place of the normal verification
       stress:
         type: boolean
         default: false
@@ -143,7 +143,7 @@ jobs:
         BUILD_CACHE_WRITE=false
         if [[ "$BUILD_CACHE_WRITABLE" == "true" ]]; then
             # shellcheck disable=SC2086
-            missing=$(examples/tools/build_cache_written.sh "$GITHUB_REPOSITORY" "$GITHUB_REF" $BUILD_CACHE_EXAMPLES) || :
+            missing=$(examples/_tools/build_cache_written.sh "$GITHUB_REPOSITORY" "$GITHUB_REF" $BUILD_CACHE_EXAMPLES) || :
             if [[ "$BUILD_CACHE_MARKER" != "true" || -n "$missing" ]]; then
                 BUILD_CACHE_WRITE=true
             fi
@@ -179,7 +179,7 @@ jobs:
         docker compose run --quiet --quiet-pull --quiet-build \
           -e ENVOY_VERSION -e BUILD_CACHE_WRITE -e BUILD_CACHE_EXAMPLES \
           examples bash -c '
-          ENVOY_FLAGS="$(tools/envoy_flags.sh)" || exit 1
+          ENVOY_FLAGS="$(_tools/envoy_flags.sh)" || exit 1
           BAZEL_OPTIONS="${BAZEL_BUILD_EXTRA_OPTIONS} ${ENVOY_FLAGS} --config=examples --test_output=errors"
           # A file, and not what is in it, so that it is the same for every run
           BAZEL_OPTIONS="${BAZEL_OPTIONS} --test_env=EXAMPLES_BUILD_CACHE_ENV=/workspace/examples/.build-cache.env"
@@ -213,7 +213,7 @@ jobs:
       if: ${{ ! inputs.stress && steps.build-cache-config.outputs.write == 'true' }}
       run: |
         # shellcheck disable=SC2086
-        if ! missing=$(examples/tools/build_cache_written.sh "$GITHUB_REPOSITORY" "$GITHUB_REF" $BUILD_CACHE_EXAMPLES); then
+        if ! missing=$(examples/_tools/build_cache_written.sh "$GITHUB_REPOSITORY" "$GITHUB_REF" $BUILD_CACHE_EXAMPLES); then
             echo "::warning::No build cache was written for: ${missing}"
             exit 0
         fi
@@ -249,7 +249,7 @@ jobs:
           -e STRESS_THROTTLE_CPUS \
           -e STRESS_THROTTLE_SERVICES \
           -e ENVOY_VERSION \
-          examples tools/stress.sh
+          examples _tools/stress.sh
       working-directory: examples
       env:
         ENVOY_VERSION: ${{ inputs.envoy-version }}
