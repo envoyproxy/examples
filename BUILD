@@ -190,7 +190,6 @@ example_files(
             ".*/**/*",
             "BUILD",
             "README.md",
-            "WORKSPACE",
             "bazel-*/**/*",
             "stress/**",
             "wait-for/**",
