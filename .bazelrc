@@ -1,7 +1,7 @@
 common --color=yes
 
 common --registry=https://bcr.bazel.build
-common --registry=https://raw.githubusercontent.com/envoyproxy/bazel-registry/c5d04486bbf5fc06d0ae957cc35b17d67897cfd6
+common --registry=https://raw.githubusercontent.com/envoyproxy/bazel-registry/c30a91a064da754f65bd7290371f08ab7198fc52
 
 common:examples --action_env=DOCKER_BUILDKIT
 common:examples --host_action_env=DOCKER_BUILDKIT
