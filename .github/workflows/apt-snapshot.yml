@@ -53,7 +53,7 @@ jobs:
       env:
         SNAPSHOT: ${{ inputs.snapshot }}
       run: |
-        tools/apt_snapshot.sh ${SNAPSHOT:+"$SNAPSHOT"}
+        _tools/apt_snapshot.sh ${SNAPSHOT:+"$SNAPSHOT"}
         if git diff --quiet; then
             echo "The snapshot is not changed"
             exit 0

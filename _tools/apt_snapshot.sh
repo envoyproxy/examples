@@ -3,7 +3,7 @@
 # Set the snapshot of the package archives that the images of the examples
 # install packages from: `ARG APT_SNAPSHOT=...` in each Dockerfile that has it.
 #
-#   tools/apt_snapshot.sh [SNAPSHOT]
+#   _tools/apt_snapshot.sh [SNAPSHOT]
 #
 # SNAPSHOT is a time, as `YYYYMMDDTHHMMSSZ`, and is the start of today (UTC) if
 # it is not given. Nothing is changed unless both snapshot services have it.

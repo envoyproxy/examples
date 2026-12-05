@@ -108,13 +108,13 @@ def envoy_examples(examples):
             args = [
                 example,
                 "$(location :%s_dir)" % example,
-                "$(rootpath tools/check_port_manifests.sh)",
+                "$(rootpath _tools/check_port_manifests.sh)",
                 "$(rootpath :envoy_settings)",
             ],
             data = [
                 ":%s_dir" % example,
                 ":envoy_settings",
-                "tools/check_port_manifests.sh",
+                "_tools/check_port_manifests.sh",
             ],
             env = {"BUILDX_BAKE_ENTITLEMENTS_FS": "0"},
             # Run on the host, where Docker is, but let a pass be cached (also

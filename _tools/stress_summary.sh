@@ -1,6 +1,6 @@
 #!/bin/bash -e
 
-# Summarise the results of `tools/stress.sh` as markdown.
+# Summarise the results of `_tools/stress.sh` as markdown.
 #
 #   results.tsv:  run, example, status
 #   wait_for.tsv: run, name, caller, attempts, elapsed seconds, limit, result
