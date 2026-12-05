@@ -57,12 +57,15 @@ Change to the ``mcp`` directory, and build and start the proxy and the REST API.
 Envoy listens for MCP requests on port ``10000``, and serves its admin interface on port ``9901``.
 The configuration of the MCP filter and the bridge, and the tools that the bridge serves:
 
-.. literalinclude:: _include/mcp/envoy.yaml
-   :language: yaml
-   :lines: 41-93
-   :linenos:
-   :lineno-start: 41
-   :caption: :download:`envoy.yaml <_include/mcp/envoy.yaml>`
+.. yamlinclude:: _include/mcp/envoy.yaml
+    :path:
+       static_resources.listeners[name=mcp]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.http_filters
+    :emphasize:
+       [name=envoy.filters.http.mcp]
+       [name=envoy.filters.http.mcp_json_rest_bridge]
 
 Step 2: Discover the server
 ***************************
