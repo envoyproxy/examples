@@ -2,7 +2,7 @@ ARG ENVOY_VERSION=dev
 # The snapshot of the package archives that packages are installed from, as
 # `YYYYMMDDTHHMMSSZ`: any time that https://snapshot.ubuntu.com and
 # https://snapshot.debian.org have. To update it, set it to a later time.
-ARG APT_SNAPSHOT=20261113T000000Z
+ARG APT_SNAPSHOT=20261207T000000Z
 
 
 FROM rust:1.100-slim@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS builder
