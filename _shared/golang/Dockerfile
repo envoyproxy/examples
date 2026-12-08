@@ -1,5 +1,5 @@
 # https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
-FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651ce6f852510875e2fc243b2e9ebc818cef012 AS healthcheck
+FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:f5c5298dc8610eb05d4fa1c55be8fa47abb73636c3c5962a65d8044242dabdd4 AS healthcheck
 
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS os-base
