@@ -559,13 +559,13 @@ cryptography==50.0.0 \
     --hash=sha256:fd9192b7b70c573d7f214eb1ae35e00d359f6f5e4b27c7e21e30de1fc6204645 \
     --hash=sha256:fd9192b7b70c573d7f214eb1ae35e00d359f6f5e4b27c7e21e30de1fc6204645
     # via pyjwt
-envoy-base-utils==0.6.10 \
-    --hash=sha256:8a2b57daab22b3e8374758c1a065c673edea9aafddb56aad6a6f199804444c69 \
-    --hash=sha256:fe89c1f35cf00d9c04160d10fc62341eeac0d59891a49cc9c96215427d92a96e
+envoy-base-utils==0.6.13 \
+    --hash=sha256:76fe82e003665616d8326fdc4845055f3aeb2120f16933055efcbd6f00550ec8 \
+    --hash=sha256:d6d70100bccbd9d7aa1760bffd2ab96221650026fbe678b2292dee3f45eb2e4f
     # via envoy-code-check
-envoy-code-check==0.6.10 \
-    --hash=sha256:4d76314c019af45d23d7fe004a76e24e8f009040a5743a4a82db2de066a08eb6 \
-    --hash=sha256:f0357c197427b2e5c88ddade4a9abef1a35bf86d90ce2b522acdde2288085ff7
+envoy-code-check==0.6.11 \
+    --hash=sha256:b58373b3d5aa9a762ec9431f0bbdfd9ae2ff3a007f165146fbc520bd9c027e87 \
+    --hash=sha256:c8611d3a4118ab70db8deb6b7d1c1e9d5e0652304f64d7525697ebfda8cc1392
     # via -r requirements.in
 flake8==7.3.0 \
     --hash=sha256:b9696257b9ce8beb888cdbe31cf885c90d31928fe202be0889a7cdafad32f01e \
