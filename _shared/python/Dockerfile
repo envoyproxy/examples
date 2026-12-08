@@ -2,7 +2,7 @@ ARG ENVOY_VERSION=dev
 
 
 # https://github.com/envoyproxy/toolshed/tree/main/rust/healthcheck
-FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:121d302e4d4e4aa9996e1bae6651ce6f852510875e2fc243b2e9ebc818cef012 AS healthcheck
+FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:f5c5298dc8610eb05d4fa1c55be8fa47abb73636c3c5962a65d8044242dabdd4 AS healthcheck
 
 
 FROM envoyproxy/envoy:${ENVOY_VERSION} AS envoy
