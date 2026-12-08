@@ -1,5 +1,5 @@
 # https://github.com/envoyproxy/toolshed/tree/main/rust/echo
-FROM envoyproxy/toolshed:echo-v0.1.0@sha256:39bd51f9db5e2fe2982e158c7c9d1d4eeb5b85e8644923137d7f7226da4e16a7 AS echo
+FROM envoyproxy/toolshed:echo-v0.1.0@sha256:7c51b0b0d0d1582a7c3a4aaacb2109519f3dd5e5dd55aa94756e72bfcd755db2 AS echo
 
 
 FROM debian:trixie-slim
