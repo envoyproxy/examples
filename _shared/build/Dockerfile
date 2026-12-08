@@ -1,1 +1,1 @@
-FROM envoyproxy/envoy-build:ci-v0.2.6@sha256:f829ffef96a0581f2e28087dfb410e329633a04bfce8694f3b02eef846b00eac
+FROM envoyproxy/envoy-build:ci-v0.2.8@sha256:fc8c92ac655f34f3f3ebf489eda3a66ccb3f67b66007d835782530c4fb3a0b83
