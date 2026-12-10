@@ -111,11 +111,12 @@ with ``custom_tags``, in the ``tracing`` configuration of the HTTP connection ma
 
 The front Envoy is configured with one of each of the kinds of tag that there are:
 
-.. literalinclude:: _include/jaeger-tracing/envoy.yaml
-   :language: yaml
-   :start-at: custom_tags:
-   :end-before: codec_type:
-   :dedent: 12
+.. yamlinclude:: _include/jaeger-tracing/envoy.yaml
+    :path:
+       static_resources.listeners[0]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.tracing.custom_tags
 
 ``literal``
     The tag always has the value that is given.
@@ -130,11 +131,12 @@ The front Envoy is configured with one of each of the kinds of tag that there ar
     The value is taken from the metadata of the request, which is set by a filter. Here that is a
     Lua filter, which is also in :download:`envoy.yaml <_include/jaeger-tracing/envoy.yaml>`:
 
-    .. literalinclude:: _include/jaeger-tracing/envoy.yaml
-       :language: yaml
-       :start-at: - name: envoy.filters.http.lua
-       :end-before: - name: envoy.filters.http.router
-       :dedent: 10
+    .. yamlinclude:: _include/jaeger-tracing/envoy.yaml
+        :path:
+           static_resources.listeners[0]
+           filter_chains[0]
+           filters[name=envoy.filters.network.http_connection_manager]
+           typed_config.http_filters[name=envoy.filters.http.lua]
 
 In the Jaeger UI, click on the ``front-proxy`` span of a trace, and open its ``Tags``.
 

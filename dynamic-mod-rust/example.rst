@@ -89,12 +89,13 @@ Both the header and the appended body text are set in the ``filter_config`` of t
 :download:`envoy.yaml <_include/dynamic-mod-rust/envoy.yaml>` configuration, which Envoy passes to
 the module as JSON:
 
-.. literalinclude:: _include/dynamic-mod-rust/envoy.yaml
-   :language: yaml
-   :lines: 27-43
-   :lineno-start: 27
-   :linenos:
-   :emphasize-lines: 12-17
+.. yamlinclude:: _include/dynamic-mod-rust/envoy.yaml
+    :path:
+       static_resources.listeners[name=listener_0]
+       filter_chains[0]
+       filters[name=envoy.filters.network.http_connection_manager]
+       typed_config.http_filters[name=envoy.filters.http.dynamic_modules]
+    :emphasize: typed_config.filter_config
 
 Step 3: Update the filter configuration
 ***************************************
