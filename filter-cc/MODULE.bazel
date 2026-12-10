@@ -1,6 +1,6 @@
 module(
     name = "envoy-example-filter-cc",
-    version = "0.2.18",
+    version = "0.2.19",
 )
 
 bazel_dep(name = "envoy", version = "1.40.2.envoy")
