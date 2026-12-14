@@ -5,7 +5,7 @@ go 1.26.0
 require (
 	github.com/envoyproxy/go-control-plane/envoy v1.40.0
 	github.com/golang/protobuf v1.5.4
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.85.1
 )
 
 require (
