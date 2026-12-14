@@ -2,7 +2,7 @@
 FROM envoyproxy/toolshed:healthcheck-v0.0.1@sha256:f5c5298dc8610eb05d4fa1c55be8fa47abb73636c3c5962a65d8044242dabdd4 AS healthcheck
 
 
-FROM node:26.14-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS node-base
+FROM node:26.15-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node-base
 # node >=26 ships neither yarn nor corepack; the project is yarn-classic (yarn.lock v1).
 RUN npm install -g yarn@1.22.22
 
