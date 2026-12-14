@@ -1,5 +1,5 @@
 # The plugins of `protoc` that generate the Go stubs.
-FROM golang:1.27-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS plugins
+FROM golang:1.27-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS plugins
 ENV GOPROXY=https://proxy.golang.org|direct \
     CGO_ENABLED=0
 RUN go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12 \
@@ -8,7 +8,7 @@ RUN go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12 \
 
 # `protoc` is from `grpcio-tools`, at the version that the client has, and
 # generates the Python stubs itself.
-FROM python:3.15.2-slim-bookworm@sha256:498829c717b1e59fc42f0e7865eafe4e04ca0f70a3769d4ae70ba218df54507c
+FROM python:3.15.3-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc
 COPY client/requirements.txt /tmp/requirements.txt
 RUN pip install --retries 5 --timeout 60 --require-hashes -qr /tmp/requirements.txt
 COPY --from=plugins /go/bin/protoc-gen-go /go/bin/protoc-gen-go-grpc /usr/local/bin/
