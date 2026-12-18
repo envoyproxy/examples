@@ -115,12 +115,30 @@ reserve_port () {
         echo "ERROR: reserve_port requires python3" >&2
         return 1
     }
+    # The port is free from when it is released here until the example binds it,
+    # so it is taken from below the ephemeral range: Docker picks the ports of
+    # the examples that run alongside from that range, and could pick this one.
     python3 -c '
+import random
 import socket
-s = socket.socket()
-s.bind(("", 0))
-print(s.getsockname()[1])
-s.close()
+
+try:
+    with open("/proc/sys/net/ipv4/ip_local_port_range") as f:
+        low = int(f.read().split()[0])
+except OSError:
+    low = 32768
+ports = list(range(20000, low))
+random.shuffle(ports)
+# Port 0, any free port, if the ephemeral range leaves none below it
+for port in ports + [0]:
+    s = socket.socket()
+    try:
+        s.bind(("", port))
+    except OSError:
+        continue
+    print(s.getsockname()[1])
+    s.close()
+    break
 '
 }
 
@@ -245,7 +263,8 @@ compose_up () {
     check_published_ports
 }
 
-# Record all publications, then reject unallocated or non-ephemeral ports.
+# Record all publications, then reject unallocated ports, and ports which are
+# neither ephemeral nor reserved or pinned.
 check_published_ports () {
     local published manifest low high
     published=$("${DOCKER_COMPOSE[@]}" ps --format json) || return 1
@@ -257,9 +276,11 @@ check_published_ports () {
             target: .TargetPort, proto: .Protocol,
             allocated: ($ports | contains(" \($port) "))}]
     ' <<< "$published") || return 1
-    manifest=$(jq -s --arg ports " ${RESOLVED_PORTS[*]} " '
+    manifest=$(jq -s --arg ports " ${RESOLVED_PORTS[*]} " --arg exempt " ${EXEMPT_PORTS[*]} " '
         add | unique_by([.example, .service, .port, .target, .proto])
-        | map(.port as $port | .allocated = ($ports | contains(" \($port) ")))
+        | map(.port as $port
+              | .allocated = ($ports | contains(" \($port) "))
+              | .reserved = ($exempt | contains(" \($port) ")))
     ' \
         "$PORT_MANIFEST_PATH" <(printf '%s\n' "$manifest")) || return 1
     printf '%s\n' "$manifest" > "$PORT_MANIFEST_PATH"

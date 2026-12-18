@@ -52,14 +52,14 @@ export PORT_PIN=10000
 prepare_ports
 [[ "$PORT_PROXY0" != 0 && "$PORT_PROXY1" != 0 && "$PORT_PROXY0" != "$PORT_PROXY1" && "$PORT_PIN" == 10000 ]] || fail "duplicate publications or override lost"
 # shellcheck disable=SC2153
-[[ "$PORT_LINK" -ge "$low" && "$PORT_LINK" -le "$high" ]] || fail "reservation outside range"
+[[ "$PORT_LINK" -ge 20000 && "$PORT_LINK" -lt "$low" ]] || fail "reservation not below the ephemeral range"
 # Roles needed by generated files cannot be inferred from Compose.
 (
     unset PORT_MANIFEST_PATH PORT_LINK PORT_PROXY0 PORT_PROXY1
     export PRERESERVE_ROLES="PORT_EARLY PORT_PIN PORT_LINK"
     export PORT_EARLY=0
     prepare_ports
-    [[ "$PORT_EARLY" -ge "$low" && "$PORT_EARLY" -le "$high" && "$PORT_PIN" == 10000 ]] || fail "explicit reservation or pin lost"
+    [[ "$PORT_EARLY" -ge 20000 && "$PORT_EARLY" -lt "$low" && "$PORT_PIN" == 10000 ]] || fail "explicit reservation or pin lost"
     for role in PORT_EARLY PORT_PIN PORT_LINK; do
         [[ "$ROLES_PRERESERVED" == *" ${role} "* && " ${RESOLVED_PORTS[*]} " == *" ${!role} "* && " ${EXEMPT_PORTS[*]} " == *" ${!role} "* ]] || fail "reservation not tracked"
     done

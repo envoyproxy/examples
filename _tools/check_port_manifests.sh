@@ -18,7 +18,7 @@ jq -se --argjson low "$low" --argjson high "$high" '
     add as $ports
     | ([$ports[] | select(.allocated != true)
         | "\(.example): unallocated port \(.port)/\(.proto)"]
-       + [$ports[] | select(.port < $low or .port > $high)
+       + [$ports[] | select(.reserved != true and (.port < $low or .port > $high))
           | "\(.example): port \(.port)/\(.proto) outside \($low)-\($high)"]) as $errors
     | if $errors | length > 0 then error($errors | join("\n"))
       else true end
