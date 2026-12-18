@@ -2242,12 +2242,12 @@ flatted@^3.4.2:
   resolved "https://registry.yarnpkg.com/flatted/-/flatted-3.6.1.tgz#ee935c1865840ea810fc388bae8d16240d847c7d"
   integrity sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==
 
-framer-motion@^15.0.2:
-  version "15.0.2"
-  resolved "https://registry.yarnpkg.com/framer-motion/-/framer-motion-15.0.2.tgz#e5461d0a953af32a9c994e8bdeac11e1820eaacf"
-  integrity sha512-/yY8W6Fkgno4UreORp3I/DzVa2IBCjMWEZ4/c0QdYApKpsBaVY1eRRVbLMh1DviJsZvl/hCDCkrjMGXec2dgsw==
+framer-motion@^15.0.3:
+  version "15.0.3"
+  resolved "https://registry.yarnpkg.com/framer-motion/-/framer-motion-15.0.3.tgz#998a7d77341d1a4f928712ac05ca26bd83942f0e"
+  integrity sha512-JTZdDOaGU8bSoBSuZfgd6ChDjS69q3ikNblzl0BCzYAT54thl14AO3/l8vzJDZljazP1/Kf7AviquG89TkpJVA==
   dependencies:
-    motion-dom "15.0.2"
+    motion-dom "15.0.3"
     motion-utils "15.0.0"
 
 fsevents@~2.3.3:
@@ -2535,10 +2535,10 @@ minimatch@>=11.0.1, minimatch@^11.0.1, minimatch@^11.0.5:
     "@isaacs/nonrecursive-glob-match" "^1.1.0"
     brace-expansion "^5.0.12"
 
-motion-dom@15.0.2:
-  version "15.0.2"
-  resolved "https://registry.yarnpkg.com/motion-dom/-/motion-dom-15.0.2.tgz#c6ddd71e82c36ceeea9a3581343676f28bc84865"
-  integrity sha512-fFpgpfgrANJ7Xp+MY7USe//PCHPXMsWOq7udKFP0qhNLsv8+r/vTm3qTMQZL5NWKNtxBltDUNvIA2UZMFCql9g==
+motion-dom@15.0.3:
+  version "15.0.3"
+  resolved "https://registry.yarnpkg.com/motion-dom/-/motion-dom-15.0.3.tgz#f080383e9543e94db0770145de58742807ef27ae"
+  integrity sha512-eqM+FHP/Xs49ZkeDbb6FTUeq/XETWiUgKESk5eMRhPYU2F0rg9plGEjMDw9q6+5GNSHjtl8VeOVJdCfHF5qsRQ==
   dependencies:
     motion-utils "15.0.0"
 
