@@ -1,4 +1,4 @@
 requests>=2.34.2
 grpcio
 grpcio-tools
-protobuf>=7.36.2
+protobuf>=7.37.0
